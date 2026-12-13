@@ -1,5 +1,8 @@
-"""Manual check with real local embeddings.
-Needs Ollama running and: ollama pull nomic-embed-text
+"""Manual check of the Gemini → ChromaDB path (DEFAULT since the Gemini
+migration). Needs GEMINI_API_KEY in backend/.env.
+
+To run it against the OLD local Ollama embedder instead:
+    $env:EMBEDDING_PROVIDER = "ollama"     # needs: ollama pull nomic-embed-text
 Run from the backend folder:  python -m scripts.smoke_chroma
 """
 from app.retrieval.chroma_retriever import ChromaRetriever

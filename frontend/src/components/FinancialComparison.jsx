@@ -1,4 +1,5 @@
 import Section from './Section'
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 /**
  * Side-by-side financial comparison. Stage 4B: renders the
@@ -24,11 +25,15 @@ import Section from './Section'
  */
 function alignByMetric(a = [], b = []) {
   const map = new Map()
+  const keyFor = (metric) => String(metric.metric || '').trim().toLocaleLowerCase()
   for (const m of a) {
-    map.set(`${m.company}:${m.metric}`, { a: m, b: null })
+    const key = keyFor(m)
+    const row = map.get(key) || { a: null, b: null }
+    row.a = m
+    map.set(key, row)
   }
   for (const m of b) {
-    const key = `${m.company}:${m.metric}`
+    const key = keyFor(m)
     const existing = map.get(key)
     if (existing) {
       existing.b = m
@@ -37,6 +42,31 @@ function alignByMetric(a = [], b = []) {
     }
   }
   return [...map.values()]
+}
+
+function numericValue(text) {
+  const match = String(text || '').match(/\(?-?\d[\d,]*(?:\.\d+)?\)?/)
+  if (!match) return null
+  const normalized = match[0].replaceAll(',', '').replace(/[()]/g, '')
+  const value = Number(normalized)
+  if (!Number.isFinite(value)) return null
+  return match[0].startsWith('(') ? -value : value
+}
+
+function comparableChartRows(rows) {
+  return rows.flatMap(({ a, b }) => {
+    if (!a || !b || isUnavailable(a.value_text) || isUnavailable(b.value_text)) return []
+    const unitA = String(a.unit || '').trim().toLowerCase()
+    const unitB = String(b.unit || '').trim().toLowerCase()
+    const periodA = String(a.year_or_period || '').trim().toLowerCase()
+    const periodB = String(b.year_or_period || '').trim().toLowerCase()
+    if (unitA !== unitB || periodA !== periodB) return []
+    const valueA = numericValue(a.value_text)
+    const valueB = numericValue(b.value_text)
+    return valueA === null || valueB === null
+      ? []
+      : [{ metric: a.metric, A: valueA, B: valueB, unit: a.unit || '', period: a.year_or_period || '' }]
+  })
 }
 
 const UNAVAILABLE_SENTINELS = new Set([
@@ -74,6 +104,7 @@ export default function FinancialComparison({ comparison = null }) {
   const a = Array.isArray(fc?.a) ? fc.a : []
   const b = Array.isArray(fc?.b) ? fc.b : []
   const rows = isEmpty ? [] : alignByMetric(a, b)
+  const chartRows = isEmpty ? [] : comparableChartRows(rows)
 
   return (
     <Section
@@ -87,6 +118,25 @@ export default function FinancialComparison({ comparison = null }) {
             <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-800">
               {fc.narrative}
             </p>
+          ) : null}
+
+          {chartRows.length > 0 ? (
+            <div className="rounded-md border border-slate-100 p-3">
+              <h3 className="mb-2 text-sm font-medium text-slate-700">Comparable numeric metrics</h3>
+              <div className="h-56 w-full" role="img" aria-label="Bar chart of matching metrics with the same unit and period">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartRows} margin={{ top: 8, right: 12, left: -16, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="metric" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} />
+                    <Tooltip formatter={(value, name, item) => [`${value} ${item.payload.unit} ${item.payload.period}`.trim(), name]} />
+                    <Legend />
+                    <Bar dataKey="A" name={comparison.company_a_name || 'Company A'} fill="#2563eb" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="B" name={comparison.company_b_name || 'Company B'} fill="#059669" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           ) : null}
 
           <div className="overflow-x-auto">

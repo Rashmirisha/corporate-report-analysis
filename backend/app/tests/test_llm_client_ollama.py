@@ -104,7 +104,27 @@ def test_ollama_client_builds_correct_chat_request() -> None:
     assert body["messages"][1]["content"] == "usr-y"
     assert body["options"]["temperature"] == cfg.temperature
     assert body["options"]["num_predict"] == cfg.num_predict
+    assert body["options"]["num_ctx"] == cfg.num_ctx
     assert out == '{"ok":1}'
+
+
+def test_ollama_client_passes_response_schema_as_format() -> None:
+    captured: dict = {}
+    schema = {
+        "type": "object",
+        "properties": {"summary": {"type": "string"}},
+        "required": ["summary"],
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["body"] = json.loads(request.content)
+        return httpx.Response(200, json=_ok_ollama_response('{"summary":"x"}'))
+
+    transport = httpx.MockTransport(handler)
+    cfg = LLMConfig(provider="ollama", base_url="http://127.0.0.1:11434", model="qwen2.5:3b")
+    client = OllamaLLMClient(cfg, transport=transport)
+    client.complete(system="s", user="u", json_mode=True, response_schema=schema)
+    assert captured["body"]["format"] == schema
 
 
 def test_ollama_client_json_mode_off_omits_format() -> None:

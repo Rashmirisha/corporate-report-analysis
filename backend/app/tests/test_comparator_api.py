@@ -199,8 +199,22 @@ def test_comparison_clear_resets_state(client: TestClient) -> None:
 
 def test_full_flow_with_stubs(client: TestClient, monkeypatch) -> None:
     a, b = _upload_pair(client)
+    import app.comparator.runner as auto_comparator
+    from app.agents.llm_client import StubLLMClient
+    auto_payload = _stub_comparator_payload(
+        a_name=a["document_name"], a_sha=a["document_sha256"],
+        b_name=b["document_name"], b_sha=b["document_sha256"],
+    )
+    def auto_factory(*, force_stub: bool = False):
+        stub = StubLLMClient()
+        stub.expect(system_contains="COMPARATIVE ANALYSIS", user_contains="Acme.pdf", response=json.dumps(auto_payload))
+        return stub
+    monkeypatch.setattr(auto_comparator, "make_default_client", auto_factory)
     _run_agents(client, a_sha=a["document_sha256"], a_name=a["document_name"],
                 b_sha=b["document_sha256"], b_name=b["document_name"], monkeypatch=monkeypatch)
+    auto_status = client.get("/api/comparison").json()
+    assert auto_status["status"] == "completed"
+    assert auto_status["analysis"] is not None
 
     # Wire the comparator stub.
     import app.comparator.runner as cr
@@ -222,8 +236,8 @@ def test_full_flow_with_stubs(client: TestClient, monkeypatch) -> None:
     r = client.post("/api/comparison/run")
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["company_a_name"] == a["document_name"]
-    assert body["company_b_name"] == b["document_name"]
+    assert body["company_a_name"] == a["company_name"]
+    assert body["company_b_name"] == b["company_name"]
     assert body["overview_comparison"]["a"]["company"] == "A"
     assert body["overview_comparison"]["b"]["company"] == "B"
     # Cross-company check: the A-only ref must not appear in B-side structures.
@@ -243,3 +257,24 @@ def test_full_flow_with_stubs(client: TestClient, monkeypatch) -> None:
     s = client.get("/api/comparison").json()
     assert s["status"] == "completed"
     assert s["analysis"] is not None
+
+
+def test_comparison_rejects_analysis_for_replaced_pdf(client: TestClient, monkeypatch) -> None:
+    a, b = _upload_pair(client)
+    _run_agents(client, a_sha=a["document_sha256"], a_name=a["document_name"],
+                b_sha=b["document_sha256"], b_name=b["document_name"], monkeypatch=monkeypatch)
+
+    from app.agents.runner import get_state, _mark
+    stale_a = get_state("A").analysis
+    from app.tests._fixtures import build_minimal_pdf_two_pages
+    replacement = build_minimal_pdf_two_pages("New report revenue 12.", "New report risks.")
+    uploaded = client.post("/api/ingest/upload", data={"company": "A"},
+                           files={"file": ("replacement.pdf", replacement, "application/pdf")})
+    assert uploaded.status_code == 200
+
+    # Simulate a completed analysis restored from a stale runtime cache.
+    _mark("A", "completed", analysis=stale_a)
+
+    response = client.post("/api/comparison/run")
+    assert response.status_code == 409
+    assert "stale" in response.json()["detail"]

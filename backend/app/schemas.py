@@ -19,6 +19,7 @@ class SourceMetadata(BaseModel):
     """Describes the source PDF that a chunk/table came from."""
     company: Company
     document_name: str = Field(..., description="Original uploaded file name.")
+    company_name: Optional[str] = Field(None, description="Company identity inferred from the report cover or filename.")
     document_sha256: str = Field(..., description="SHA-256 of the saved PDF bytes.")
     document_bytes: int = Field(..., description="Size of the saved PDF in bytes.")
     page_count: int = Field(..., ge=0)
@@ -103,6 +104,7 @@ class Corpus(BaseModel):
 class UploadResponse(BaseModel):
     company: Company
     document_name: str
+    company_name: Optional[str] = None
     document_sha256: str
     document_bytes: int
     page_count: int
@@ -110,6 +112,9 @@ class UploadResponse(BaseModel):
     table_count: int
     sample_chunk_ids: List[str] = Field(default_factory=list)
     sample_table_ids: List[str] = Field(default_factory=list)
+    indexing_status: Literal["indexed", "fallback"] = "fallback"
+    indexing_message: Optional[str] = None
+    document_changed: bool = False
 
 
 class CorpusResponse(BaseModel):

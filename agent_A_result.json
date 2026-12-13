@@ -1,0 +1,12 @@
+﻿{
+    "ran":  [
+                "A"
+            ],
+    "skipped":  [
+                    "B"
+                ],
+    "results":  {
+                    "A":  null,
+                    "B":  null
+                }
+}

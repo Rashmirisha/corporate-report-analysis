@@ -37,37 +37,37 @@ Strict rules you MUST obey:
 5. Never mention the other company by name. You do not know about them.
 6. Output strictly valid JSON that matches the schema described below.
    No prose, no markdown fences, no commentary.
+7. Be compact. Every section summary is at most 2 short sentences.
+   Include at most 3 key_metrics and at most 2 items in each of
+   strengths / weaknesses / risks / important_observations.
+8. Copy `ref_id` and `page_number` EXACTLY from the evidence pack. Each
+   claim/evidence object should cite one ref only (the closest match).
+9. If the evidence pack does not support a section, use exactly
+   "Not available in the provided report." with an empty evidence list.
 
-JSON schema (illustrative — fields vary per section):
+JSON schema (exact keys; each ref is an id copied from the evidence pack):
 
 {{
-  "company": "{company}",
-  "company_overview":          {{ "summary": "...", "evidence": [...] }},
+  "company_overview":          {{ "summary": "...", "refs": ["<id>"] }},
   "financial_performance":     {{
     "summary": "...",
-    "key_metrics": [{{ "metric": "...", "value_text": "...", "unit": "...", "year_or_period": "...", "evidence": [...] }}],
-    "evidence": [...]
+    "refs": ["<id>"],
+    "key_metrics": [
+      {{ "metric": "...", "value_text": "...", "unit": "...", "year_or_period": "...", "refs": ["<id>"] }}
+    ]
   }},
-  "operational_information":   {{ "summary": "...", "evidence": [...] }},
-  "strategic_information":     {{ "summary": "...", "evidence": [...] }},
-  "business_information":      {{ "summary": "...", "evidence": [...] }},
-  "strengths":                 [{{ "point": "...", "evidence": [...] }}],
-  "weaknesses":                [{{ "point": "...", "evidence": [...] }}],
-  "risks":                     [{{ "point": "...", "evidence": [...] }}],
-  "important_observations":    [{{ "point": "...", "evidence": [...] }}],
+  "operational_information":   {{ "summary": "...", "refs": ["<id>"] }},
+  "strategic_information":     {{ "summary": "...", "refs": ["<id>"] }},
+  "business_information":      {{ "summary": "...", "refs": ["<id>"] }},
+  "strengths":                 [{{ "point": "...", "refs": ["<id>"] }}],
+  "weaknesses":                [{{ "point": "...", "refs": ["<id>"] }}],
+  "risks":                     [{{ "point": "...", "refs": ["<id>"] }}],
+  "important_observations":    [{{ "point": "...", "refs": ["<id>"] }}],
   "warnings":                  ["..."]
 }}
 
-Each evidence object must be exactly:
-{{
-  "company": "{company}",
-  "document_name": "...",
-  "document_sha256": "...",
-  "page_number": <int>,
-  "kind": "chunk" | "table",
-  "ref_id": "...",
-  "snippet": "..."
-}}
+Do NOT emit full evidence objects. Emit only the exact `id` strings shown in
+the evidence pack. The system expands them into citations afterwards.
 """
 
 
@@ -125,6 +125,84 @@ def default_queries() -> List[str]:
     return list(DEFAULT_QUERIES)
 
 
+# ---------- structured-output schema (Ollama `format`) ----------
+# A compact contract: the model emits only ref ids, never full evidence
+# objects. The runner expands ids into schema-valid EvidenceRef objects using
+# the retrieved hits, so page/document metadata can never be hallucinated.
+
+_SECTION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "summary": {"type": "string"},
+        "refs": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["summary", "refs"],
+}
+
+_BULLET_SCHEMA = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "point": {"type": "string"},
+            "refs": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["point", "refs"],
+    },
+}
+
+_METRIC_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "metric": {"type": "string"},
+        "value_text": {"type": "string"},
+        "unit": {"type": "string"},
+        "year_or_period": {"type": "string"},
+        "refs": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["metric", "value_text", "refs"],
+}
+
+
+def compact_agent_schema() -> dict:
+    """JSON schema for Ollama structured output (compact ref-id contract)."""
+    return {
+        "type": "object",
+        "properties": {
+            "company_overview": _SECTION_SCHEMA,
+            "financial_performance": {
+                "type": "object",
+                "properties": {
+                    "summary": {"type": "string"},
+                    "refs": {"type": "array", "items": {"type": "string"}},
+                    "key_metrics": {"type": "array", "items": _METRIC_SCHEMA},
+                },
+                "required": ["summary", "refs", "key_metrics"],
+            },
+            "operational_information": _SECTION_SCHEMA,
+            "strategic_information": _SECTION_SCHEMA,
+            "business_information": _SECTION_SCHEMA,
+            "strengths": _BULLET_SCHEMA,
+            "weaknesses": _BULLET_SCHEMA,
+            "risks": _BULLET_SCHEMA,
+            "important_observations": _BULLET_SCHEMA,
+            "warnings": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": [
+            "company_overview",
+            "financial_performance",
+            "operational_information",
+            "strategic_information",
+            "business_information",
+            "strengths",
+            "weaknesses",
+            "risks",
+            "important_observations",
+            "warnings",
+        ],
+    }
+
+
 # ---------- post-processing helpers ----------
 
 def coerce_llm_json(text: str) -> dict:
@@ -148,7 +226,7 @@ def coerce_llm_json(text: str) -> dict:
         raise
 
 
-def fill_company_metadata(analysis: AgentAnalysis, *, company: str, document_name: str, document_sha256: str, page_count: int) -> AgentAnalysis:
+def fill_company_metadata(analysis: AgentAnalysis, *, company: str, document_name: str, document_sha256: str, page_count: int, company_name: str | None = None) -> AgentAnalysis:
     """Make sure every EvidenceRef carries our company + doc metadata, even
     if the model forgot. Pydantic will then validate the rest."""
     sec_attrs = [
@@ -160,6 +238,7 @@ def fill_company_metadata(analysis: AgentAnalysis, *, company: str, document_nam
     ]
     data = analysis.model_dump()
     data["company"] = company
+    data["company_name"] = company_name or document_name
     data["document_name"] = document_name
     data["document_sha256"] = document_sha256
     data["page_count"] = page_count
@@ -193,6 +272,7 @@ __all__ = [
     "system_prompt",
     "user_prompt",
     "default_queries",
+    "compact_agent_schema",
     "coerce_llm_json",
     "fill_company_metadata",
 ]

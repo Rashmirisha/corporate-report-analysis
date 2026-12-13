@@ -20,6 +20,7 @@ Public API:
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 from typing import Callable, Dict, List, Optional
@@ -27,14 +28,24 @@ from typing import Callable, Dict, List, Optional
 from app.agents.llm_client import LLMClient, make_default_client
 from app.agents.prompts import (
     coerce_llm_json,
+    compact_agent_schema,
     default_queries,
     fill_company_metadata,
     system_prompt,
     user_prompt,
 )
-from app.agents.schemas import AgentAnalysis, AgentRunState
+from app.agents.schemas import AgentAnalysis, AgentRunState, EvidenceRef
 from app.retrieval.retriever import RetrievalHit, Retriever, build_retrievers
+from app import runtime_state
 from app.schemas import Company, CompanyState
+
+
+# Evidence budget per agent run. A local 3B model on a 2-core CPU cannot
+# process a 10k-token prompt plus a long JSON reply inside a reasonable
+# timeout, so keep the pack focused: each of the 9 section-biased queries
+# contributes at most this many chunks/tables (deduped across queries).
+EVIDENCE_TOP_K_CHUNKS = max(1, int(os.environ.get("CRA_EVIDENCE_TOP_K_CHUNKS", "2")))
+EVIDENCE_TOP_K_TABLES = max(0, int(os.environ.get("CRA_EVIDENCE_TOP_K_TABLES", "1")))
 
 
 # ---------- isolation guard ----------
@@ -119,7 +130,11 @@ def analyze_company(
     retriever = Retriever(state)
 
     qs = list(queries) if queries else default_queries()
-    hits = retriever.evidence_pack(qs, top_k_chunks=6, top_k_tables=3)
+    hits = retriever.evidence_pack(
+        qs,
+        top_k_chunks=EVIDENCE_TOP_K_CHUNKS,
+        top_k_tables=EVIDENCE_TOP_K_TABLES,
+    )
     hits = _filter_hits_to_company(hits, company)  # belt-and-braces
 
     if not hits:
@@ -139,25 +154,39 @@ def analyze_company(
     if client is None:
         client = make_default_client()
 
-    raw = client.complete(system=sys_prompt, user=usr_prompt, json_mode=True)
-    parsed = coerce_llm_json(raw)
-    analysis_dict = _normalise_analysis_shape(parsed, company)
-
-    # Pre-fill document metadata BEFORE schema validation so the agent
-    # can't accidentally omit a required field.
-    analysis_dict["document_name"] = state.source.document_name
-    analysis_dict["document_sha256"] = state.source.document_sha256
-    analysis_dict["page_count"] = state.source.page_count
-
-    # Validate against the schema, then re-stamp metadata (defence in depth).
-    analysis = AgentAnalysis.model_validate(analysis_dict)
-    analysis = fill_company_metadata(
-        analysis,
-        company=company,
-        document_name=state.source.document_name,
-        document_sha256=state.source.document_sha256,
-        page_count=state.source.page_count,
+    raw = client.complete(
+        system=sys_prompt,
+        user=usr_prompt,
+        json_mode=True,
+        response_schema=compact_agent_schema(),
     )
+    parsed = coerce_llm_json(raw)
+
+    if _is_compact_payload(parsed):
+        # New compact contract: the model returns ref IDs only; we expand
+        # them into full EvidenceRef objects from the retrieved hits.
+        analysis = _expand_compact_analysis(parsed, hits, state)
+    else:
+        # Backward-compatible path for full-evidence payloads (tests/older
+        # prompts). Keep the strict schema validation.
+        analysis_dict = _normalise_analysis_shape(parsed, company)
+
+        # Pre-fill document metadata BEFORE schema validation so the agent
+        # can't accidentally omit a required field.
+        analysis_dict["document_name"] = state.source.document_name
+        analysis_dict["company_name"] = state.source.company_name or state.source.document_name
+        analysis_dict["document_sha256"] = state.source.document_sha256
+        analysis_dict["page_count"] = state.source.page_count
+
+        analysis = AgentAnalysis.model_validate(analysis_dict)
+        analysis = fill_company_metadata(
+            analysis,
+            company=company,
+            document_name=state.source.document_name,
+            document_sha256=state.source.document_sha256,
+            page_count=state.source.page_count,
+            company_name=state.source.company_name,
+        )
 
     # Track what we actually consumed so the dashboard can show provenance.
     referenced_chunks = [h.id for h in hits if h.kind == "chunk"]
@@ -229,6 +258,7 @@ def all_states() -> Dict[Company, AgentRunState]:
 
 def reset_state(company: Company) -> None:
     _states.reset(company)
+    runtime_state.clear(f"agent_{company}")
 
 
 # ---------- helpers ----------
@@ -245,6 +275,195 @@ def _mark(company: Company, status: str, *, analysis: Optional[AgentAnalysis] = 
         analysis=analysis,
     )
     _states.set(new)
+    if status in ("completed", "failed"):
+        runtime_state.save(f"agent_{company}", new.model_dump(mode="json"))
+    else:
+        # A fresh run supersedes any previously saved completed result.
+        runtime_state.clear(f"agent_{company}")
+
+
+def _restore_states() -> None:
+    """Load the last completed per-company analysis from disk, if any."""
+    for company in ("A", "B"):
+        data = runtime_state.load(f"agent_{company}")
+        if not isinstance(data, dict):
+            continue
+        try:
+            state = AgentRunState.model_validate(data)
+        except Exception:  # noqa: BLE001 - stale/corrupt cache is non-fatal
+            continue
+        if state.status == "completed" and state.analysis is not None:
+            _states.set(state)
+
+
+_restore_states()
+
+
+_UNAVAILABLE = "Not available in the provided report."
+
+# Tolerate common key drift from small models.
+_SECTION_ALIASES = {
+    "company_overview": ("company_overview", "company_profile", "overview"),
+    "financial_performance": ("financial_performance", "financials", "financial"),
+    "operational_information": ("operational_information", "operations", "operational"),
+    "strategic_information": (
+        "strategic_information",
+        "strategic_initiatives",
+        "strategy",
+    ),
+    "business_information": ("business_information", "business_overview", "business"),
+}
+
+
+def _is_compact_payload(parsed: dict) -> bool:
+    """True when the model used the compact ``refs`` contract."""
+    if not isinstance(parsed, dict):
+        return False
+    for aliases in _SECTION_ALIASES.values():
+        for key in aliases:
+            section = parsed.get(key)
+            if isinstance(section, dict) and "refs" in section:
+                return True
+    fp = parsed.get("financial_performance")
+    if isinstance(fp, dict):
+        for metric in fp.get("key_metrics") or []:
+            if isinstance(metric, dict) and "refs" in metric:
+                return True
+    for group in ("strengths", "weaknesses", "risks", "important_observations"):
+        for item in parsed.get(group) or []:
+            if isinstance(item, dict) and "refs" in item:
+                return True
+    return False
+
+
+def _pick_section(parsed: dict, name: str) -> dict:
+    for key in _SECTION_ALIASES.get(name, (name,)):
+        value = parsed.get(key)
+        if isinstance(value, dict):
+            return value
+    return {}
+
+
+def _expand_compact_analysis(parsed: dict, hits: List[RetrievalHit], state: CompanyState) -> AgentAnalysis:
+    """Expand a compact ``refs`` payload into a validated AgentAnalysis.
+
+    The model only names evidence ids. Page numbers, document names, sha256
+    and snippets always come from the retrieved hits, so citations cannot be
+    hallucinated. Ungrounded bullets/metrics are dropped (with a warning)
+    instead of failing the whole run.
+    """
+    company = state.company
+    by_id = {hit.id: hit for hit in hits}
+    warnings: List[str] = []
+
+    def evidence_for(container: dict) -> List[EvidenceRef]:
+        refs = container.get("refs")
+        if refs is None:
+            refs = container.get("ref_ids")
+        if refs is None:
+            raw_evidence = container.get("evidence")
+            if isinstance(raw_evidence, list):
+                refs = [
+                    item.get("ref_id") if isinstance(item, dict) else item
+                    for item in raw_evidence
+                ]
+        out: List[EvidenceRef] = []
+        for ref in refs or []:
+            if not isinstance(ref, str) or not ref.strip():
+                continue
+            hit = by_id.get(ref.strip())
+            if hit is None:
+                warnings.append(f"dropped unknown evidence ref {ref!r}")
+                continue
+            snippet = (hit.snippet or "").strip() or f"evidence from {hit.id}"
+            out.append(
+                EvidenceRef(
+                    company=company,
+                    document_name=hit.document_name,
+                    document_sha256=hit.document_sha256,
+                    page_number=max(1, int(hit.page_number)),
+                    kind=hit.kind,  # type: ignore[arg-type]
+                    ref_id=hit.id,
+                    snippet=snippet[:600],
+                )
+            )
+        return out
+
+    def section(name: str) -> dict:
+        raw = _pick_section(parsed, name)
+        summary = str(raw.get("summary") or "").strip()
+        evidence = evidence_for(raw)
+        if not summary:
+            summary = _UNAVAILABLE
+        elif not evidence:
+            warnings.append(f"{name} summary had no valid evidence refs")
+        return {"summary": summary, "evidence": evidence}
+
+    fp_raw = _pick_section(parsed, "financial_performance")
+    fp_summary = str(fp_raw.get("summary") or "").strip() or _UNAVAILABLE
+    fp_evidence = evidence_for(fp_raw)
+    metrics: List[dict] = []
+    for item in fp_raw.get("key_metrics") or []:
+        if not isinstance(item, dict):
+            continue
+        metric = str(item.get("metric") or "").strip()
+        value = str(item.get("value_text") or "").strip()
+        if not metric or not value:
+            continue
+        item_evidence = evidence_for(item)
+        if "not available" not in value.lower() and not item_evidence:
+            warnings.append(f"dropped ungrounded financial metric {metric!r}")
+            continue
+        metrics.append(
+            {
+                "metric": metric,
+                "value_text": value,
+                "unit": item.get("unit") or None,
+                "year_or_period": item.get("year_or_period") or None,
+                "evidence": item_evidence,
+            }
+        )
+
+    def bullets(name: str) -> List[dict]:
+        out: List[dict] = []
+        for item in parsed.get(name) or []:
+            if not isinstance(item, dict):
+                continue
+            point = str(item.get("point") or item.get("claim") or "").strip()
+            if not point:
+                continue
+            item_evidence = evidence_for(item)
+            if "not available" not in point.lower() and not item_evidence:
+                warnings.append(f"dropped ungrounded {name} item")
+                continue
+            out.append({"point": point, "evidence": item_evidence})
+        return out
+
+    model_warnings = [
+        str(w) for w in (parsed.get("warnings") or []) if isinstance(w, (str, int, float))
+    ]
+    data = {
+        "company": company,
+        "company_name": state.source.company_name or state.source.document_name,
+        "document_name": state.source.document_name,
+        "document_sha256": state.source.document_sha256,
+        "page_count": state.source.page_count,
+        "company_overview": section("company_overview"),
+        "financial_performance": {
+            "summary": fp_summary,
+            "key_metrics": metrics,
+            "evidence": fp_evidence,
+        },
+        "operational_information": section("operational_information"),
+        "strategic_information": section("strategic_information"),
+        "business_information": section("business_information"),
+        "strengths": bullets("strengths"),
+        "weaknesses": bullets("weaknesses"),
+        "risks": bullets("risks"),
+        "important_observations": bullets("important_observations"),
+        "warnings": model_warnings + warnings,
+    }
+    return AgentAnalysis.model_validate(data)
 
 
 def _empty_analysis(state: CompanyState, *, reason: str) -> AgentAnalysis:
@@ -263,6 +482,7 @@ def _empty_analysis(state: CompanyState, *, reason: str) -> AgentAnalysis:
     return AgentAnalysis.model_validate(
         {
             "company": company,
+            "company_name": state.source.company_name or doc_name,
             "document_name": doc_name,
             "document_sha256": sha,
             "page_count": page_count,

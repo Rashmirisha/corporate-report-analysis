@@ -18,16 +18,21 @@ Design constraints:
 """
 from __future__ import annotations
 
+import logging
 import math
+import os
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Iterable, List, Sequence
 
 import numpy as np
 
+from app.retrieval.embeddings import EmbeddingMismatchError
 from app.schemas import Company, CompanyState, TableRecord, TextChunk
 
+logger = logging.getLogger(__name__)
 
 # ---------- public types ----------
 
@@ -125,7 +130,79 @@ class Retriever:
             for t in state.tables
         ]
         self._table_tokens: list[list[str]] = [_tokenize(t) for t in self._table_texts]
+                # ChromaDB initialization (Gemini embeddings via backend/.env;
+                # TF-IDF stays available as the fallback when embeddings are
+                # unavailable — no API key, no SDK, or an API outage).
+        self._chunks_by_id = {
+            chunk.chunk_id: chunk for chunk in state.chunks
+        }
+        self._chroma = None
 
+        try:
+            from app.retrieval.chroma_retriever import ChromaRetriever
+            from app.retrieval.embeddings import (
+                EmbeddingError,
+                EmbeddingMismatchError,
+                make_embedder,
+            )
+
+            persist_dir = os.environ.get("CRA_CHROMA_DIR") or (
+                Path(__file__).resolve().parents[2] / "data" / "chroma_db"
+            )
+
+            chroma = ChromaRetriever(
+                persist_dir=str(persist_dir),
+                embedder=make_embedder(),
+            )
+
+            company_name = str(
+                getattr(self._company, "value", self._company)
+            ).upper()
+
+            # NEVER embed implicitly while building a retriever: indexing is
+            # an explicit operation (upload / scripts.reindex_targeted) and
+            # would otherwise burn the daily Gemini quota on every agent run.
+            #
+            # Also do not attach an EMPTY collection: searching it would
+            # embed the query (spending quota) only to return nothing. With
+            # no vectors we go straight to the TF-IDF fallback.
+            vector_count = chroma.count(company_name)
+            if vector_count == 0:
+                logger.info(
+                    "ChromaDB collection for Company %s is empty — using "
+                    "TF-IDF until scripts.reindex_targeted populates it",
+                    company_name,
+                )
+                return
+
+            try:
+                chroma._check_compatibility(chroma._collection(company_name))
+            except EmbeddingMismatchError as exc:
+                logger.warning(
+                    "ChromaDB collection for Company %s is incompatible "
+                    "(%s) — using TF-IDF until re-indexed with "
+                    "scripts.reindex_targeted",
+                    company_name,
+                    exc,
+                )
+
+            self._chroma = chroma
+
+            logger.info(
+                "ChromaDB attached for Company %s (%d vectors, embedder=%s)",
+                company_name,
+                vector_count,
+                getattr(chroma._embedder, "model", "unknown"),
+            )
+
+        except EmbeddingError as exc:
+            logger.warning(
+                "ChromaDB disabled: %s TF-IDF remains available.", exc
+            )
+        except Exception:
+            logger.exception(
+                "ChromaDB initialization failed. TF-IDF remains available."
+            )
     # ---- public API ----
 
     @property
@@ -133,16 +210,80 @@ class Retriever:
         return self._company
 
     def search_chunks(self, query: str, *, top_k: int = 8) -> list[ScoredChunk]:
+         # First try ChromaDB
+        if self._chroma is not None:
+            try:
+                company_name = str(
+                    getattr(self._company, "value", self._company)
+                ).upper()
+
+                results = self._chroma.search(
+                    company=company_name,
+                    query=query,
+                    k=top_k
+                )
+
+                scored = []
+
+                for result in results:
+                    chunk = self._chunks_by_id.get(result["chunk_id"])
+
+                    if chunk is None:
+                        continue
+
+                    if chunk.company != self._company:
+                        continue
+
+                    scored.append(
+                        ScoredChunk(
+                            chunk=chunk,
+                            score=float(result["score"])
+                        )
+                    )
+
+                if scored:
+                    return scored
+
+            except EmbeddingMismatchError:
+                # The collection was built with a different embedding model.
+                # Do NOT auto-reindex here (that would spend quota inside a
+                # read path). Fall back to TF-IDF; the operator reindexes with
+                # scripts/reindex_targeted.
+                logger.warning(
+                    "ChromaDB collection for Company %s has incompatible "
+                    "embeddings — falling back to TF-IDF; run "
+                    "scripts.reindex_targeted to fix it",
+                    self._company,
+                )
+                self._chroma = None
+
+            except Exception:
+                logger.exception(
+                    "ChromaDB search failed. Falling back to TF-IDF."
+                )
+
+        # TF-IDF fallback
         query_tokens = _tokenize(query)
+
         if not query_tokens or not self._chunk_vecs:
             return []
+
         q_vec = self._query_vector(query_tokens)
         scored: list[ScoredChunk] = []
+
         for i, vec in enumerate(self._chunk_vecs):
             score = _cosine(q_vec, vec)
+
             if score > 0:
-                scored.append(ScoredChunk(chunk=self.state.chunks[i], score=score))
+                scored.append(
+                    ScoredChunk(
+                        chunk=self.state.chunks[i],
+                        score=score
+                    )
+                )
+
         scored.sort(key=lambda s: s.score, reverse=True)
+
         return scored[:top_k]
 
     def search_tables(self, query: str, *, top_k: int = 4) -> list[ScoredTable]:

@@ -24,6 +24,7 @@ from app.schemas import Company, TableRecord, TextChunk
 class EvidenceRef(BaseModel):
     """Citation linking a claim back to a Stage-1 chunk or table."""
     company: Company
+    company_name: Optional[str] = None
     document_name: str
     document_sha256: str
     page_number: int = Field(..., ge=1)
@@ -110,6 +111,7 @@ class AgentAnalysis(BaseModel):
     Stage 3 never has to re-read Stage-1 chunks to verify grounding.
     """
     company: Company
+    company_name: Optional[str] = None
     document_name: str
     document_sha256: str
     page_count: int

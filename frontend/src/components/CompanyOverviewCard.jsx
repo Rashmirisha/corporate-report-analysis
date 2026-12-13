@@ -93,7 +93,7 @@ function Field({ label, block }) {
   )
 }
 
-export default function CompanyOverviewCard({ company, analysis = null }) {
+export default function CompanyOverviewCard({ company, label = null, analysis = null }) {
   const accent = ACCENT[company] || ACCENT.A
   const isEmpty = !analysis
 
@@ -103,12 +103,12 @@ export default function CompanyOverviewCard({ company, analysis = null }) {
     >
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-base font-semibold text-slate-900">
-          {accent.label} overview
+          {label || accent.label} overview
         </h3>
         <span
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${accent.chip}`}
         >
-          Company {company}
+          {label || `Company ${company}`}
         </span>
       </div>
 

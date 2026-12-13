@@ -5,6 +5,7 @@ import CompanyOverviewCard from '../components/CompanyOverviewCard'
 import FinancialComparison from '../components/FinancialComparison'
 import ListSection from '../components/ListSection'
 import EvidencePanel from '../components/EvidencePanel'
+import EvidenceCoverageChart from '../components/EvidenceCoverageChart'
 import { useDashboard } from '../hooks/useDashboard'
 
 /**
@@ -29,6 +30,7 @@ export default function DashboardPage() {
   const {
     state,
     uploadPdf,
+    deleteCompany,
     runAgent,
     runComparison,
     resetAll,
@@ -104,8 +106,10 @@ export default function DashboardPage() {
               accent="brand"
               meta={corpus.A}
               status={uploadStatus.A}
+              progress={state.uploadProgress?.A || 0}
               errorMsg={state.notice}
               onUpload={uploadPdf}
+              onDelete={deleteCompany}
               onClear={(c) => {
                 // A "clear" gesture just clears local UI state — the
                 // server-side corpus is only cleared via the "Reset all"
@@ -120,14 +124,18 @@ export default function DashboardPage() {
               accent="emerald"
               meta={corpus.B}
               status={uploadStatus.B}
+              progress={state.uploadProgress?.B || 0}
               errorMsg={state.notice}
               onUpload={uploadPdf}
+              onDelete={deleteCompany}
               onClear={(c) => {
                 if (state.backend !== 'online') return
               }}
             />
           </div>
         </section>
+
+        <EvidenceCoverageChart analyses={{ A: agents.A?.analysis, B: agents.B?.analysis }} />
 
         {/* Analysis controls */}
         <AnalysisControls
@@ -149,10 +157,12 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <CompanyOverviewCard
               company="A"
+              label={corpus.A?.company_name || agents.A?.analysis?.company_name}
               analysis={agents.A?.analysis || null}
             />
             <CompanyOverviewCard
               company="B"
+              label={corpus.B?.company_name || agents.B?.analysis?.company_name}
               analysis={agents.B?.analysis || null}
             />
           </div>

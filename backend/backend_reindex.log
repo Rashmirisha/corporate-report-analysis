@@ -1,0 +1,30 @@
+=== Targeted re-index: Tata Motors (A) + Mahindra (B) ===
+Embedder: GeminiEmbedder model=gemini-embedding-2 dim=768
+concurrency=4 (set GEMINI_EMBEDDING_CONCURRENCY to tune)
+rate-limit retries: 3 (429/500/503) with exponential backoff - built into GeminiEmbedder
+
+================================================================================
+Company A - Tata Motors
+SHA-256: 5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360
+================================================================================
+PDF located: C:\Users\ajith\Desktop\projects\corp-report-analysis\backend\data\uploads\A\5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360.pdf (50707487 bytes)
+Ingesting (read-only on PDF; persist is idempotent)...
+  pages=590  chunks=1679  tables=543  (210.3s)
+  chunk page coverage: 589 distinct pages, min=1 max=590 (of 590 total)
+  before: 192 vectors, model=gemini-embedding-2
+  Re-indexing collection 'company_a' with gemini-embedding-2 (batch=16, concurrency via GEMINI_EMBEDDING_CONCURRENCY)...
+  RE-INDEX FAILED: Gemini embedding API call failed (model=gemini-embedding-2, status=None): ConnectError: [Errno 11001] getaddrinfo failed
+
+================================================================================
+Company B - Mahindra & Mahindra
+SHA-256: 467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8
+================================================================================
+PDF located: C:\Users\ajith\Desktop\projects\corp-report-analysis\backend\data\uploads\B\467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8.pdf (27007149 bytes)
+Ingesting (read-only on PDF; persist is idempotent)...
+  pages=249  chunks=1263  tables=533  (401.2s)
+  chunk page coverage: 248 distinct pages, min=1 max=249 (of 249 total)
+  before: 96 vectors, model=gemini-embedding-2
+  Re-indexing collection 'company_b' with gemini-embedding-2 (batch=16, concurrency via GEMINI_EMBEDDING_CONCURRENCY)...
+  RE-INDEX FAILED: Gemini embedding API call failed (model=gemini-embedding-2, status=429): ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/embed_content_free_tier_requests, limit: 1000, model: gemini-embedding-2, description: Embed content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 18h54m13.256631511s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Embed content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/embed_content_free_tier_requests', 'quotaId': 'EmbedContentRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-embedding-2'}, 'quotaValue': '1000'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '68053s'}]}}
+
+OK - targeted re-index complete.

@@ -1,5 +1,6 @@
 # ---------- Python (backend) ----------
 backend/.venv/
+backend/.venv-broken-python311/
 backend/__pycache__/
 backend/**/__pycache__/
 backend/*.pyc
@@ -38,3 +39,13 @@ backend/.env
 backend/.env.local
 frontend/.env
 frontend/.env.local
+
+# ChromaDB local files
+backend/.venv-chroma/
+backend/data/chroma_demo/
+
+# ChromaDB local files
+backend/.venv-chroma/
+backend/data/chroma_demo/
+backend/data/chroma_db/
+backend/data/chroma_smoke/

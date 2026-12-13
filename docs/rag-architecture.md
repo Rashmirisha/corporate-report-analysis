@@ -4,9 +4,9 @@ This document describes the retrieval architecture that is currently
 shipped, the planned optional upgrade to semantic retrieval, and the
 constraints that any future change must respect.
 
-It is a design document. **No ChromaDB migration is implemented in the
-repository at this time.** Reading this document should not give the
-impression that a migration has been built; it has not been.
+It is a design document. The ChromaDB + Gemini embedding migration it
+describes **is now implemented** — see §10 Status for the current state
+and `backend/app/retrieval/embeddings.py` for the embedding service.
 
 ---
 
@@ -58,7 +58,7 @@ impression that a migration has been built; it has not been.
 * **Stage 3** (`backend/app/comparator/`) — comparative analysis
   across both companies with strict per-company evidence matching.
 
-All 109 tests pass; the 22-test Stage 2 verification harness passes.
+All 156 tests pass; the 22-test Stage 2 verification harness passes.
 
 ## 2. Planned optional architecture (NOT implemented)
 
@@ -239,23 +239,51 @@ test-backed migration.
 
 ## 10. Status
 
-**ChromaDB migration is NOT implemented yet.**
+**ChromaDB migration is IMPLEMENTED, with Google Gemini embeddings.**
 
 What is in the repository today:
 
-* Stages 1, 2, 3 are complete and ship-tested (109/109 tests pass,
-  22/22 Stage 2 verification checks pass).
-* Retrieval is TF-IDF (pure numpy, no extra dependencies).
-* The `Retriever` interface is interface-shaped and ready to host a
-  future `ChromaRetriever` sibling, but that sibling does not exist
-  in the repository.
-* `chromadb` is **not** in `backend/requirements.txt`.
-* `nomic-embed-text` is **not** pulled (`ollama pull` has not been
-  run).
-* `agents/runner.py` still imports `Retriever` from
-  `app.retrieval.retriever`, not from any ChromaDB module.
-* The comparator code, the agent schemas, and the FastAPI routes are
-  unchanged and will remain unchanged through any future migration.
+* Stages 1, 2 and 3 are complete. The backend suite runs offline and currently
+  reports **207 passing tests**; the frontend reports **18 passing tests** and a
+  successful production build.
+* Retrieval is ChromaDB-first (Gemini embeddings) with the TF-IDF `Retriever`
+  preserved as an automatic fallback.
+* `backend/app/retrieval/embeddings.py` — Gemini embedding service via the
+  official `google-genai` SDK. Default model `gemini-embedding-2` (one-time
+  fallback to `gemini-embedding-001` on HTTP 404), fixed output dimension
+  (`GEMINI_EMBEDDING_DIMENSIONS`, default 768), genuine multi-input batching,
+  429/500/503/DNS retries that honour `retryDelay`, oversized-input truncation,
+  empty-input handling, dimension-drift detection, and explicit per-minute
+  versus per-day quota classification.
+* `backend/app/retrieval/chroma_retriever.py` — every collection stores
+  `embedding_model` / `embedding_provider` / `embedding_dim` metadata; mixing
+  vectors from different models is refused (`EmbeddingMismatchError`).
+  `reindex_company()` builds into `company_<x>__staging`, resumes from the
+  staged prefix, validates count/model/dimension/page coverage/document/SHA,
+  and only then activates. The active collection is never cleared up front, so
+  a failed or quota-stopped run preserves the previous data.
+* `backend/scripts/reindex_targeted.py` indexes exactly the production manifest
+  (Tata Motors and Mahindra & Mahindra), never synthetic fixtures or unrelated
+  uploads. It is resumable and exits non-zero on failure/partial/quota.
+* `backend/app/retrieval/retriever.py` never embeds implicitly while building a
+  retriever, and does not attach an empty Chroma collection (searching it would
+  spend quota for nothing). With no vectors it goes straight to TF-IDF.
+* `backend/app/bootstrap.py` registers the on-disk PDFs idempotently at startup;
+  `backend/app/runtime_state.py` persists completed agent/comparison results so
+  a restart does not force a re-run.
+* Agents and comparator use compact ref-id JSON with deterministic expansion;
+  the comparator derives strengths/weaknesses/risks/observations from the two
+  agents instead of asking the small model to regenerate them.
+* `chromadb` + `google-genai` are in `backend/requirements-chroma.txt`
+  (use the `.venv-chroma` virtualenv).
+* `GEMINI_API_KEY` is read from `backend/.env`. When it is absent — or the daily
+  quota is exhausted — the system falls back to TF-IDF retrieval and the local
+  Ollama LLM continues to work.
+* Current live collections: `company_a` = 1,679 vectors, 768 d, 589/590 pages
+  (one blank); `company_b` = 1,263 vectors, 768 d, 248/249 pages (one page
+  without chunk text). Both are active and use Gemini at query time. See
+  `docs/phase-7-report.md` for the full verification record.
 
-A future PR may add a ChromaDB-backed sibling retriever behind the
-existing interface, but that PR is not part of the current release.
+The legacy Ollama embedder (`OllamaEmbedder`) remains available behind
+`EMBEDDING_PROVIDER=ollama` for air-gapped deployments; it is no longer the
+default.

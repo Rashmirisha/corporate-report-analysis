@@ -126,3 +126,28 @@ def test_clear_agent_analysis(client: TestClient, monkeypatch) -> None:
     assert client.post("/api/agents/run", params={"target": "A"}).status_code == 200
     assert client.delete("/api/agents/A").status_code == 204
     assert client.get("/api/agents/A/analysis").status_code == 404
+
+
+def test_comparison_runs_automatically_when_agents_finish_separately(client, monkeypatch) -> None:
+    from app.tests._fixtures import build_minimal_pdf_two_pages
+    from app.agents.llm_client import StubLLMClient
+
+    a_pdf = build_minimal_pdf_two_pages("Acme Corporation revenue 1200", "Acme profit 200")
+    b_pdf = build_minimal_pdf_two_pages("Globex Limited revenue 900", "Globex profit 80")
+    a = client.post("/api/ingest/upload", data={"company": "A"}, files={"file": ("Acme.pdf", a_pdf, "application/pdf")}).json()
+    b = client.post("/api/ingest/upload", data={"company": "B"}, files={"file": ("Globex.pdf", b_pdf, "application/pdf")}).json()
+
+    def factory(*, force_stub=False):
+        stub = StubLLMClient()
+        for company, doc, sha in (("A", a["document_name"], a["document_sha256"]), ("B", b["document_name"], b["document_sha256"])):
+            stub.expect(system_contains=f"Agent {company}", user_contains=doc, response=json.dumps(_stub_response(company, doc, sha, 2)))
+        return stub
+
+    monkeypatch.setattr("app.agents.runner.make_default_client", factory)
+    compare_calls = []
+    monkeypatch.setattr("app.main.run_comparison", lambda first, second: compare_calls.append((first.document_sha256, second.document_sha256)))
+
+    assert client.post("/api/agents/run", params={"target": "A"}).status_code == 200
+    assert compare_calls == []
+    assert client.post("/api/agents/run", params={"target": "B"}).status_code == 200
+    assert compare_calls == [(a["document_sha256"], b["document_sha256"])]

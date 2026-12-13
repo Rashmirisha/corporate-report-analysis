@@ -53,6 +53,10 @@ const initial = {
     compare: false,
     reset: false,
     refresh: false,
+    refreshCorpus: false,
+    refreshAgents: false,
+    refreshComparison: false,
+    uploadProgress: { A: 0, B: 0 },
   },
 
   // last user-visible error message (banner / toast).
@@ -69,6 +73,8 @@ function reducer(state, action) {
       return { ...state, busy: { ...state.busy, [action.flag]: action.value } }
     case 'SET_NOTICE':
       return { ...state, notice: action.message }
+    case 'UPLOAD_PROGRESS':
+      return { ...state, uploadProgress: { ...state.uploadProgress, [action.company]: action.value } }
     case 'CORPUS_PARTIAL':
       return {
         ...state,
@@ -86,6 +92,8 @@ function reducer(state, action) {
         comparison: { status: 'idle', error: null, analysis: null },
       }
     case 'AGENT_STATUS':
+      // A terminal/cleared status must not inherit a stale analysis from
+      // the previous run. Only a `completed` status carries an analysis.
       return {
         ...state,
         agents: {
@@ -93,7 +101,10 @@ function reducer(state, action) {
           [action.company]: {
             status: action.payload?.status || 'idle',
             error: action.payload?.error || null,
-            analysis: action.payload?.analysis ?? state.agents[action.company].analysis,
+            analysis:
+              action.payload?.status === 'completed'
+                ? action.payload.analysis ?? null
+                : null,
           },
         },
       }
@@ -111,12 +122,18 @@ function reducer(state, action) {
         },
       }
     case 'COMPARISON_STATUS':
+      // A terminal/cleared status must not inherit a stale comparison
+      // from the previous run. Only a `completed` status carries an
+      // analysis.
       return {
         ...state,
         comparison: {
           status: action.payload?.status || 'idle',
           error: action.payload?.error || null,
-          analysis: action.payload?.analysis ?? state.comparison.analysis,
+          analysis:
+            action.payload?.status === 'completed'
+              ? action.payload.analysis ?? null
+              : null,
         },
       }
     case 'COMPARISON_ANALYSIS':
@@ -142,6 +159,19 @@ function isUnavailable(text) {
     t === 'not available in the provided reports.' ||
     t.startsWith('not available')
   )
+}
+
+function toCorpusMeta(s) {
+  if (!s) return null
+  return {
+    company: s.company,
+    company_name: s.source?.company_name,
+    document_name: s.source?.document_name,
+    document_sha256: s.source?.document_sha256,
+    page_count: s.source?.page_count || 0,
+    chunk_count: s.chunk_count || 0,
+    table_count: s.table_count || 0,
+  }
 }
 
 // ------------------------------ hook ------------------------------
@@ -194,26 +224,15 @@ export function useDashboard() {
   // ---- corpus refresh ----
 
   const refreshCorpus = useCallback(async () => {
-    return runGuarded('refresh', async () => {
+    return runGuarded('refreshCorpus', async () => {
       try {
         const corpus = await apiClient.getCorpus()
         // The Stage 1 corpus endpoint is keyed by state_a / state_b.
         // For the dashboard's "is the PDF ingested?" question, we only
         // need the metadata, not the full chunk text. So we map
         // state_a / state_b to a compact summary.
-        const toMeta = (s) => {
-          if (!s) return null
-          return {
-            company: s.company,
-            document_name: s.source?.document_name,
-            document_sha256: s.source?.document_sha256,
-            page_count: s.source?.page_count || 0,
-            chunk_count: s.chunk_count || 0,
-            table_count: s.table_count || 0,
-          }
-        }
-        dispatch({ type: 'CORPUS_PARTIAL', company: 'A', payload: toMeta(corpus?.state_a) })
-        dispatch({ type: 'CORPUS_PARTIAL', company: 'B', payload: toMeta(corpus?.state_b) })
+        dispatch({ type: 'CORPUS_PARTIAL', company: 'A', payload: toCorpusMeta(corpus?.state_a) })
+        dispatch({ type: 'CORPUS_PARTIAL', company: 'B', payload: toCorpusMeta(corpus?.state_b) })
       } catch (err) {
         dispatch({ type: 'SET_NOTICE', message: err?.message || 'Failed to load corpus.' })
       }
@@ -223,7 +242,7 @@ export function useDashboard() {
   // ---- agents refresh ----
 
   const refreshAgents = useCallback(async () => {
-    return runGuarded('refresh', async () => {
+    return runGuarded('refreshAgents', async () => {
       try {
         const status = await apiClient.getAgentsStatus()
         for (const company of ['A', 'B']) {
@@ -238,7 +257,7 @@ export function useDashboard() {
   // ---- comparison refresh ----
 
   const refreshComparison = useCallback(async () => {
-    return runGuarded('refresh', async () => {
+    return runGuarded('refreshComparison', async () => {
       try {
         const status = await apiClient.getComparisonStatus()
         dispatch({ type: 'COMPARISON_STATUS', payload: status })
@@ -253,31 +272,32 @@ export function useDashboard() {
    * once on mount, and again after every successful operation.
    */
   const refreshAll = useCallback(async () => {
-    await probeBackend()
-    if (state.backend === 'online') {
+    const health = await probeBackend()
+    if (health) {
       await Promise.all([refreshCorpus(), refreshAgents(), refreshComparison()])
     }
-  }, [probeBackend, refreshCorpus, refreshAgents, refreshComparison, state.backend])
+  }, [probeBackend, refreshCorpus, refreshAgents, refreshComparison])
 
   // Probe once on mount. If online, fetch all state.
+  //
+  // IMPORTANT: this must NOT go through runGuarded(). React StrictMode
+  // mounts, unmounts, then remounts every effect in development. If the
+  // mount probe took the shared 'refresh' guard, the first (discarded)
+  // invocation would still hold it when the second invocation runs, so
+  // the real mount would short-circuit and never load corpus/agents.
+  // The bootstrap probe therefore runs directly and is deduped below.
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const health = await runGuarded('refresh', async () => {
-        try {
-          const h = await apiClient.health()
-          if (cancelled) return null
-          dispatch({ type: 'BACKEND_ONLINE', version: h?.version })
-          return h
-        } catch (err) {
-          if (!cancelled) {
-            dispatch({ type: 'BACKEND_OFFLINE', error: err?.message || 'unreachable' })
-          }
-          return null
-        }
-      })
-      if (health && !cancelled) {
+      try {
+        const health = await apiClient.health()
+        if (cancelled) return
+        dispatch({ type: 'BACKEND_ONLINE', version: health?.version })
         await Promise.all([refreshCorpus(), refreshAgents(), refreshComparison()])
+      } catch (err) {
+        if (!cancelled) {
+          dispatch({ type: 'BACKEND_OFFLINE', error: err?.message || 'unreachable' })
+        }
       }
     })()
     return () => {
@@ -296,15 +316,20 @@ export function useDashboard() {
       }
       const flag = company === 'A' ? 'uploadA' : 'uploadB'
       return runGuarded(flag, async () => {
+        dispatch({ type: 'UPLOAD_PROGRESS', company, value: 0 })
         try {
-          const res = await apiClient.uploadPdf(company, file)
+          const res = await apiClient.uploadPdf(company, file, (value) => dispatch({ type: 'UPLOAD_PROGRESS', company, value }))
           dispatch({ type: 'CORPUS_PARTIAL', company, payload: res })
-          dispatch({ type: 'SET_NOTICE', message: `Uploaded ${res?.document_name || file.name} for Company ${company}.` })
+          dispatch({ type: 'SET_NOTICE', message: res?.indexing_status === 'fallback'
+            ? (res.indexing_message || `Uploaded ${res?.document_name || file.name}; semantic indexing fell back to TF-IDF.`)
+            : `Uploaded ${res?.document_name || file.name} for Company ${company}.` })
           // After ingest, the agent/comparison state from before this
           // upload may be stale. Clear it on the client so the UI tells
           // the truth. The user must re-run agents on the new PDF.
-          dispatch({ type: 'AGENT_STATUS', company, payload: { status: 'idle', error: null, analysis: null } })
-          if (state.comparison.analysis) {
+          if (res?.document_changed) {
+            dispatch({ type: 'AGENT_STATUS', company, payload: { status: 'idle', error: null, analysis: null } })
+          }
+          if (res?.document_changed && state.comparison.analysis) {
             dispatch({ type: 'COMPARISON_STATUS', payload: { status: 'idle', error: null, analysis: null } })
           }
           return res
@@ -330,6 +355,7 @@ export function useDashboard() {
           // condensed `results` map from /api/agents/run).
           const analysis = await apiClient.getAgentAnalysis(company)
           dispatch({ type: 'AGENT_ANALYSIS', company, payload: analysis })
+          await refreshComparison()
           dispatch({ type: 'SET_NOTICE', message: `Agent ${company} finished.` })
           return analysis
         } catch (err) {
@@ -343,7 +369,7 @@ export function useDashboard() {
         }
       })
     },
-    [runGuarded],
+    [runGuarded, refreshComparison],
   )
 
   const runComparisonAction = useCallback(async () => {
@@ -377,6 +403,20 @@ export function useDashboard() {
     })
   }, [runGuarded])
 
+  const deleteCompany = useCallback(async (company) => {
+    return runGuarded(`delete${company}`, async () => {
+      try {
+        await apiClient.deleteCompanyCorpus(company)
+        dispatch({ type: 'CORPUS_PARTIAL', company, payload: null })
+        dispatch({ type: 'AGENT_STATUS', company, payload: { status: 'idle', analysis: null } })
+        dispatch({ type: 'COMPARISON_STATUS', payload: { status: 'idle', analysis: null } })
+        dispatch({ type: 'SET_NOTICE', message: `Company ${company} report removed.` })
+      } catch (err) {
+        dispatch({ type: 'SET_NOTICE', message: err?.message || 'Report removal failed.' })
+      }
+    })
+  }, [runGuarded])
+
   const clearNotice = useCallback(() => dispatch({ type: 'SET_NOTICE', message: '' }), [])
 
   return {
@@ -385,6 +425,7 @@ export function useDashboard() {
     uploadPdf,
     runAgent,
     runComparison: runComparisonAction,
+    deleteCompany,
     resetAll,
     refreshAll,
     refreshCorpus,

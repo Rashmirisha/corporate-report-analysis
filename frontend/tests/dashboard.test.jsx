@@ -117,6 +117,8 @@ describe('Stage 4B API integration — endpoint wiring', () => {
     expect(apiClient).toContain('FormData')
     expect(apiClient).toContain("append('company', company)")
     expect(apiClient).toContain("append('file', file, file.name)")
+    expect(apiClient).toContain('xhr.upload.onprogress')
+    expect(apiClient).toContain('deleteCompanyCorpus')
   })
 
   it('apiClient never talks to Ollama directly', () => {
@@ -156,6 +158,18 @@ describe('Stage 4B API integration — hook & components', () => {
     expect(hook).not.toContain('qwen')
   })
 
+  it('AGENT_STATUS/COMPARISON_STATUS reducers only carry analysis from a completed status', () => {
+    expect(hook).toContain("action.payload?.status === 'completed'")
+    expect(hook).toContain('action.payload.analysis ?? null')
+    expect(hook).not.toContain('action.payload?.analysis ?? state.agents[action.company].analysis')
+    expect(hook).not.toContain('action.payload?.analysis ?? state.comparison.analysis')
+  })
+
+  it('post-upload idle dispatches reset analysis to null', () => {
+    expect(hook).toContain("dispatch({ type: 'AGENT_STATUS', company, payload: { status: 'idle', error: null, analysis: null } })")
+    expect(hook).toContain("dispatch({ type: 'COMPARISON_STATUS', payload: { status: 'idle', error: null, analysis: null } })")
+  })
+
   it('DashboardPage wires every callback into the hook', () => {
     expect(dashboard).toContain('useDashboard')
     expect(dashboard).toContain('uploadPdf')
@@ -167,6 +181,8 @@ describe('Stage 4B API integration — hook & components', () => {
   it('UploadCard accepts onUpload callback for backend submission', () => {
     expect(uploadCard).toContain('onUpload')
     expect(uploadCard).toContain('Upload')
+    expect(uploadCard).toContain('upload progress')
+    expect(uploadCard).toContain('indexing_message')
   })
 
   it('AnalysisControls disables buttons when preconditions are not met', () => {
@@ -180,5 +196,17 @@ describe('Stage 4B API integration — hook & components', () => {
     expect(evidencePanel).toContain('fact')
     expect(evidencePanel).toContain('derived')
     expect(evidencePanel).toContain('insight')
+  })
+
+  it('financial comparison aligns equal metric labels across company sides', () => {
+    const financial = read('src/components/FinancialComparison.jsx')
+    expect(financial).toContain("String(metric.metric || '').trim().toLocaleLowerCase()")
+    expect(financial).not.toContain('`${m.company}:${m.metric}`')
+  })
+
+  it('dashboard includes live evidence coverage visualizations', () => {
+    expect(dashboard).toContain('EvidenceCoverageChart')
+    expect(read('src/components/EvidenceCoverageChart.jsx')).toContain('BarChart')
+    expect(read('src/components/FinancialComparison.jsx')).toContain('Comparable numeric metrics')
   })
 })

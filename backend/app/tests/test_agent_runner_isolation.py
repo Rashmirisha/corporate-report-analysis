@@ -244,3 +244,72 @@ def test_analysis_references_resolved_against_real_chunks(tmp_path) -> None:
     analysis = analyze_company(state_a, client=client)
     unresolved = analysis.references_resolved(state_a.chunks, state_a.tables)
     assert unresolved == []
+
+
+# ---------- compact ref-id contract ----------
+
+def test_compact_refs_are_expanded_with_real_metadata(tmp_path) -> None:
+    state_a = _ingest(tmp_path, "A", "Acme FY24 revenue 1200.", "Acme FY24 profit 200.", name="Acme.pdf")
+    chunk = state_a.chunks[0]
+    payload = {
+        "company_overview": {"summary": "Acme makes industrial goods.", "refs": [chunk.chunk_id]},
+        "financial_performance": {
+            "summary": "Revenue was reported.",
+            "refs": [chunk.chunk_id],
+            "key_metrics": [
+                {"metric": "Revenue", "value_text": "1200", "unit": "INR", "refs": [chunk.chunk_id]}
+            ],
+        },
+        "operational_information": {"summary": "Plants operate.", "refs": [chunk.chunk_id]},
+        "strategic_information": {"summary": "Strategy exists.", "refs": [chunk.chunk_id]},
+        "business_information": {"summary": "Industrial goods.", "refs": [chunk.chunk_id]},
+        "strengths": [{"point": "Strong revenue", "refs": [chunk.chunk_id]}],
+        "weaknesses": [],
+        "risks": [],
+        "important_observations": [],
+        "warnings": [],
+    }
+    analysis = analyze_company(state_a, client=_scripted_client(payload))
+
+    assert analysis.company == "A"
+    assert analysis.company_overview.summary == "Acme makes industrial goods."
+    ref = analysis.company_overview.evidence[0]
+    assert ref.ref_id == chunk.chunk_id
+    assert ref.page_number == chunk.page_number
+    assert ref.document_name == "Acme.pdf"
+    assert ref.document_sha256 == state_a.source.document_sha256
+    assert ref.snippet
+    assert len(analysis.financial_performance.key_metrics) == 1
+    assert analysis.strengths[0].evidence[0].ref_id == chunk.chunk_id
+    assert analysis.references_resolved(state_a.chunks, state_a.tables) == []
+
+
+def test_compact_unknown_refs_and_ungrounded_claims_are_dropped(tmp_path) -> None:
+    state_a = _ingest(tmp_path, "A", "Acme revenue 1200.", "Acme profit 200.", name="Acme.pdf")
+    payload = {
+        "company_overview": {"summary": "Acme makes things.", "refs": ["A_deadbeef_p999_c000"]},
+        "financial_performance": {
+            "summary": "Revenue was reported.",
+            "refs": [],
+            "key_metrics": [
+                {"metric": "Revenue", "value_text": "1200", "refs": ["A_deadbeef_p999_c000"]}
+            ],
+        },
+        "operational_information": {"summary": "Not available in the provided report.", "refs": []},
+        "strategic_information": {"summary": "Not available in the provided report.", "refs": []},
+        "business_information": {"summary": "Not available in the provided report.", "refs": []},
+        "strengths": [{"point": "Ungrounded strength", "refs": ["A_deadbeef_p999_c000"]}],
+        "weaknesses": [],
+        "risks": [],
+        "important_observations": [],
+        "warnings": [],
+    }
+    analysis = analyze_company(state_a, client=_scripted_client(payload))
+
+    assert analysis.company_overview.evidence == []
+    assert analysis.financial_performance.key_metrics == []
+    assert analysis.strengths == []
+    assert any("unknown evidence ref" in w for w in analysis.warnings)
+    assert any("dropped ungrounded financial metric" in w for w in analysis.warnings)
+    assert any("dropped ungrounded strengths" in w for w in analysis.warnings)
+
