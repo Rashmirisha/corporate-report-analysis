@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app.ingest.pdf_reader import _clean_text, read_pdf
+from app.ingest.pdf_reader import _clean_text, read_pdf, validate_pdf_bytes_readable
 from app.tests._fixtures import (
     build_corrupt_bytes,
     build_minimal_pdf_empty,
@@ -48,13 +48,17 @@ def test_read_pdf_missing_file(tmp_path: Path) -> None:
         read_pdf(tmp_path / "nope.pdf")
 
 
-def test_read_pdf_corrupt_raises(tmp_path: Path) -> None:
-    pdf_path = tmp_path / "corrupt.pdf"
-    pdf_path.write_bytes(build_corrupt_bytes())
-    # pdfplumber may raise a subclass of ValueError; we accept anything in
-    # ValueError. If it's actually tolerant we just check page_count is sane.
-    try:
-        result = read_pdf(pdf_path)
-    except ValueError:
-        return
-    assert result.page_count >= 0
+def test_validate_pdf_bytes_readable_accepts_valid_pdf() -> None:
+    content = build_minimal_pdf_two_pages("Hello", "World")
+    # Should not raise.
+    validate_pdf_bytes_readable(content)
+
+
+def test_validate_pdf_bytes_readable_rejects_corrupt_bytes() -> None:
+    with pytest.raises(ValueError):
+        validate_pdf_bytes_readable(b"%PDF- but the body is not really a pdf")
+
+
+def test_validate_pdf_bytes_readable_rejects_empty() -> None:
+    with pytest.raises(ValueError):
+        validate_pdf_bytes_readable(b"")

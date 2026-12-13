@@ -86,3 +86,26 @@ def test_upload_non_pdf() -> None:
 def test_get_company_corpus_404_when_missing() -> None:
     r = client.get("/api/corpus/A")
     assert r.status_code == 404
+
+
+def test_delete_company_removes_active_state_and_vectors_but_preserves_pdf() -> None:
+    pdf = build_minimal_pdf_two_pages("Northstar Corporation", "FY25 revenue 400")
+    uploaded = client.post(
+        "/api/ingest/upload",
+        data={"company": "A"},
+        files={"file": ("northstar.pdf", pdf, "application/pdf")},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    sha = uploaded.json()["document_sha256"]
+    from app.main import UPLOADS_ROOT
+    pdf_path = UPLOADS_ROOT / "A" / f"{sha}.pdf"
+    assert pdf_path.exists()
+
+    deleted = client.delete("/api/corpus/A")
+    assert deleted.status_code == 204
+    assert client.get("/api/corpus/A").status_code == 404
+    assert pdf_path.exists()  # deletion removes active data, never source files
+
+    from app.retrieval.chroma_retriever import ChromaRetriever, FakeEmbedder
+    chroma = ChromaRetriever(persist_dir=__import__("os").environ["CRA_CHROMA_DIR"], embedder=FakeEmbedder())
+    assert chroma.count("A") == 0

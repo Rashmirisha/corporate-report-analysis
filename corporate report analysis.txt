@@ -1,0 +1,6 @@
+how to open backend of corporate report analysis:
+cd C:\Users\ajith\Desktop\projects\corp-report-analysis\backend
+.\.venv-chroma\Scripts\Activate.ps1
+ python -m uvicorn app.main:app --reload --port 8000
+
+http://127.0.0.1:8000

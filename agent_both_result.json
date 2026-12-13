@@ -1,0 +1,662 @@
+﻿{
+    "ran":  [
+                "A",
+                "B"
+            ],
+    "skipped":  [
+
+                ],
+    "results":  {
+                    "A":  {
+                              "company":  "A",
+                              "analysis":  {
+                                               "company":  "A",
+                                               "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                               "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                               "page_count":  590,
+                                               "company_overview":  {
+                                                                        "summary":  "Company A is a subsidiary of Tata Sons Private Limited, operating in the automotive business with a focus on developing, designing, manufacturing, assembling, and selling vehicles, including financing.",
+                                                                        "evidence":  [
+                                                                                         {
+                                                                                             "company":  "A",
+                                                                                             "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                             "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                             "page_number":  187,
+                                                                                             "kind":  "chunk",
+                                                                                             "ref_id":  "A_5e90978857f3_p187_c000",
+                                                                                             "snippet":  "17. Products / Services sold by the entity (accounting for 90% of the entityâs turnover): Sr. Products/ Services NIC Code % of total turnover contributed No. 1 Vehicles 291, 292, 293 84 2 Spare parts 453 11 III. Operations 18. Number of locations where plants and/or operations/offices of the entity are situated: Locatâ¦"
+                                                                                         },
+                                                                                         {
+                                                                                             "company":  "A",
+                                                                                             "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                             "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                             "page_number":  46,
+                                                                                             "kind":  "table",
+                                                                                             "ref_id":  "A_5e90978857f3_p046_t001",
+                                                                                             "snippet":  "| EV Financial and operational metrics  â   | yâoây increase yâoây decrease"
+                                                                                         },
+                                                                                         {
+                                                                                             "company":  "A",
+                                                                                             "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                             "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                             "page_number":  74,
+                                                                                             "kind":  "table",
+                                                                                             "ref_id":  "A_5e90978857f3_p074_t003",
+                                                                                             "snippet":  "| 4 | Growth strategy and competitive business efficiency | Financial"
+                                                                                         }
+                                                                                     ]
+                                                                    },
+                                               "financial_performance":  {
+                                                                             "summary":  "The company reported a profit before tax of â¹5,452 crore in FY25, with a decrease in net investment hedge of â¹761 crore compared to the previous year.",
+                                                                             "key_metrics":  [
+                                                                                                 {
+                                                                                                     "metric":  "Profit before tax",
+                                                                                                     "value_text":  "5,452 crore",
+                                                                                                     "unit":  null,
+                                                                                                     "year_or_period":  null,
+                                                                                                     "evidence":  [
+                                                                                                                      {
+                                                                                                                          "company":  "A",
+                                                                                                                          "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                                                          "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                                                          "page_number":  154,
+                                                                                                                          "kind":  "chunk",
+                                                                                                                          "ref_id":  "A_5e90978857f3_p154_c001",
+                                                                                                                          "snippet":  "5,452 7,902 23,278 32,453 Profit after tax from discontinued operation - - 4,871 (646) Profit for the year 5,452 7,902 28,149 31,807 Other comprehensive income 113 439 6,462 6,323 Total other comprehensive income for the year 5,565 8,341 34,611 38,130 Attributable to: Shareholders of the Company 34,255 37,764 Non-contâ¦"
+                                                                                                                      }
+                                                                                                                  ]
+                                                                                                 }
+                                                                                             ],
+                                                                             "evidence":  [
+                                                                                              {
+                                                                                                  "company":  "A",
+                                                                                                  "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                                  "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                                  "page_number":  154,
+                                                                                                  "kind":  "chunk",
+                                                                                                  "ref_id":  "A_5e90978857f3_p154_c001",
+                                                                                                  "snippet":  "5,452 7,902 23,278 32,453 Profit after tax from discontinued operation - - 4,871 (646) Profit for the year 5,452 7,902 28,149 31,807 Other comprehensive income 113 439 6,462 6,323 Total other comprehensive income for the year 5,565 8,341 34,611 38,130 Attributable to: Shareholders of the Company 34,255 37,764 Non-contâ¦"
+                                                                                              }
+                                                                                          ]
+                                                                         },
+                                               "operational_information":  {
+                                                                               "summary":  "The company operates in the automotive business and has a focus on EV adoption and localisation, including the development of the \u0027Curvv\u0027 nameplate and the introduction of the \u0027Nexon iCNG\u0027 turbocharged CNG.",
+                                                                               "evidence":  [
+                                                                                                {
+                                                                                                    "company":  "A",
+                                                                                                    "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                                    "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                                    "page_number":  37,
+                                                                                                    "kind":  "chunk",
+                                                                                                    "ref_id":  "A_5e90978857f3_p037_c000",
+                                                                                                    "snippet":  "nameplate âCurvvâ and introduced the Accelerating EV adoption and we have developed a clear countryâs first turbocharged CNG in To build preference for EVs and upscale roadmap towards water neutrality âNexon iCNGâ. These products played the available charging infrastructure, and zero waste to landfill, reinforcing a pâ¦"
+                                                                                                },
+                                                                                                {
+                                                                                                    "company":  "A",
+                                                                                                    "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                                    "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                                    "page_number":  73,
+                                                                                                    "kind":  "chunk",
+                                                                                                    "ref_id":  "A_5e90978857f3_p073_c000",
+                                                                                                    "snippet":  "Principal risks 1 Global economic and geopolitical environment Strategic We face a turbulent outlook of global We rely on key markets such as the UK, China, We continue to closely monitor, assess and challenges, including: political shifts, North America, India, and continental Europe implement mitigation plans in conâ¦"
+                                                                                                }
+                                                                                            ]
+                                                                           },
+                                               "strategic_information":  {
+                                                                             "summary":  "The company is focused on growth strategies and competitive business efficiency, including the development of a robust EV portfolio and a clear charging ecosystem.",
+                                                                             "evidence":  [
+                                                                                              {
+                                                                                                  "company":  "A",
+                                                                                                  "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                                  "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                                  "page_number":  74,
+                                                                                                  "kind":  "table",
+                                                                                                  "ref_id":  "A_5e90978857f3_p074_t003",
+                                                                                                  "snippet":  "| 4 | Growth strategy and competitive business efficiency | Financial"
+                                                                                              },
+                                                                                              {
+                                                                                                  "company":  "A",
+                                                                                                  "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                                  "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                                  "page_number":  212,
+                                                                                                  "kind":  "chunk",
+                                                                                                  "ref_id":  "A_5e90978857f3_p212_c001",
+                                                                                                  "snippet":  "analytics, and worker engagement, risks are prioritized based on likelihood and severity, ensuring effective control measures. A. Routine Hazard Identification \u0026 Risk Assessment â¢ Hazard Identification \u0026 Risk Assessment (HIRA): Conducted bi-annually to assign a Risk Priority Number (RPN) based on severity, likelihood,â¦"
+                                                                                              }
+                                                                                          ]
+                                                                         },
+                                               "business_information":  {
+                                                                            "summary":  "Company A operates in the automotive sector and is a subsidiary of Tata Sons Private Limited, with a focus on vehicle manufacturing and EV adoption.",
+                                                                            "evidence":  [
+                                                                                             {
+                                                                                                 "company":  "A",
+                                                                                                 "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                                 "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                                 "page_number":  187,
+                                                                                                 "kind":  "chunk",
+                                                                                                 "ref_id":  "A_5e90978857f3_p187_c000",
+                                                                                                 "snippet":  "17. Products / Services sold by the entity (accounting for 90% of the entityâs turnover): Sr. Products/ Services NIC Code % of total turnover contributed No. 1 Vehicles 291, 292, 293 84 2 Spare parts 453 11 III. Operations 18. Number of locations where plants and/or operations/offices of the entity are situated: Locatâ¦"
+                                                                                             },
+                                                                                             {
+                                                                                                 "company":  "A",
+                                                                                                 "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                                 "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                                 "page_number":  46,
+                                                                                                 "kind":  "table",
+                                                                                                 "ref_id":  "A_5e90978857f3_p046_t001",
+                                                                                                 "snippet":  "| EV Financial and operational metrics  â   | yâoây increase yâoây decrease"
+                                                                                             }
+                                                                                         ]
+                                                                        },
+                                               "strengths":  [
+                                                                 {
+                                                                     "point":  "The company has a strong focus on EV adoption and localisation, including the development of the \u0027Curvv\u0027 nameplate and the \u0027Nexon iCNG\u0027 turbocharged CNG.",
+                                                                     "evidence":  [
+                                                                                      {
+                                                                                          "company":  "A",
+                                                                                          "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                          "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                          "page_number":  37,
+                                                                                          "kind":  "chunk",
+                                                                                          "ref_id":  "A_5e90978857f3_p037_c000",
+                                                                                          "snippet":  "nameplate âCurvvâ and introduced the Accelerating EV adoption and we have developed a clear countryâs first turbocharged CNG in To build preference for EVs and upscale roadmap towards water neutrality âNexon iCNGâ. These products played the available charging infrastructure, and zero waste to landfill, reinforcing a pâ¦"
+                                                                                      },
+                                                                                      {
+                                                                                          "company":  "A",
+                                                                                          "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                          "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                          "page_number":  73,
+                                                                                          "kind":  "chunk",
+                                                                                          "ref_id":  "A_5e90978857f3_p073_c000",
+                                                                                          "snippet":  "Principal risks 1 Global economic and geopolitical environment Strategic We face a turbulent outlook of global We rely on key markets such as the UK, China, We continue to closely monitor, assess and challenges, including: political shifts, North America, India, and continental Europe implement mitigation plans in conâ¦"
+                                                                                      }
+                                                                                  ]
+                                                                 }
+                                                             ],
+                                               "weaknesses":  [
+                                                                  {
+                                                                      "point":  "The company faces risks related to global economic and geopolitical environments, including political shifts and disruptions in trade dynamics.",
+                                                                      "evidence":  [
+                                                                                       {
+                                                                                           "company":  "A",
+                                                                                           "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                           "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                           "page_number":  73,
+                                                                                           "kind":  "chunk",
+                                                                                           "ref_id":  "A_5e90978857f3_p073_c000",
+                                                                                           "snippet":  "Principal risks 1 Global economic and geopolitical environment Strategic We face a turbulent outlook of global We rely on key markets such as the UK, China, We continue to closely monitor, assess and challenges, including: political shifts, North America, India, and continental Europe implement mitigation plans in conâ¦"
+                                                                                       },
+                                                                                       {
+                                                                                           "company":  "A",
+                                                                                           "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                           "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                           "page_number":  73,
+                                                                                           "kind":  "chunk",
+                                                                                           "ref_id":  "A_5e90978857f3_p073_c001",
+                                                                                           "snippet":  "could environment. Global tariffs could disrupt while we may adjust product features or also be negatively affected by disruption automotive supply chains, overall trade content should we face supply challenges caused by external factors. As a result, our dynamics, increase raw material costs and informed through our â¦"
+                                                                                       }
+                                                                                   ]
+                                                                  }
+                                                              ],
+                                               "risks":  [
+                                                             {
+                                                                 "point":  "The company may face risks from global tariffs and supply chain disruptions, which could affect product features and increase raw material costs.",
+                                                                 "evidence":  [
+                                                                                  {
+                                                                                      "company":  "A",
+                                                                                      "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                      "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                      "page_number":  73,
+                                                                                      "kind":  "chunk",
+                                                                                      "ref_id":  "A_5e90978857f3_p073_c000",
+                                                                                      "snippet":  "Principal risks 1 Global economic and geopolitical environment Strategic We face a turbulent outlook of global We rely on key markets such as the UK, China, We continue to closely monitor, assess and challenges, including: political shifts, North America, India, and continental Europe implement mitigation plans in conâ¦"
+                                                                                  },
+                                                                                  {
+                                                                                      "company":  "A",
+                                                                                      "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                      "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                      "page_number":  73,
+                                                                                      "kind":  "chunk",
+                                                                                      "ref_id":  "A_5e90978857f3_p073_c001",
+                                                                                      "snippet":  "could environment. Global tariffs could disrupt while we may adjust product features or also be negatively affected by disruption automotive supply chains, overall trade content should we face supply challenges caused by external factors. As a result, our dynamics, increase raw material costs and informed through our â¦"
+                                                                                  }
+                                                                              ]
+                                                             },
+                                                             {
+                                                                 "point":  "The company may face risks from upstream human rights issues in the value chain, including those related to workers in the value chain.",
+                                                                 "evidence":  [
+                                                                                  {
+                                                                                      "company":  "A",
+                                                                                      "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                      "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                      "page_number":  198,
+                                                                                      "kind":  "table",
+                                                                                      "ref_id":  "A_5e90978857f3_p198_t001",
+                                                                                      "snippet":  "Material issue identified | Indicate whether risk or opportunity (R/O) | Rationale for identifying the risk / opportunity | In case of risk, approach to adapt or mitigate  â  Workers in the value chain â Human Rights | Risk | Upstream (Medâ¦"
+                                                                                  }
+                                                                              ]
+                                                             }
+                                                         ],
+                                               "important_observations":  [
+                                                                              {
+                                                                                  "point":  "The company\u0027s financial performance in FY25 was strong, with a profit before tax of â¹5,452 crore, and a decrease in net investment hedge of â¹761 crore compared to the previous year.",
+                                                                                  "evidence":  [
+                                                                                                   {
+                                                                                                       "company":  "A",
+                                                                                                       "document_name":  "tata-motor-IAR-2024-25.pdf",
+                                                                                                       "document_sha256":  "5e90978857f304a9f08b5eade121e14256756d4c8db0f87cf964f54d512ce360",
+                                                                                                       "page_number":  154,
+                                                                                                       "kind":  "chunk",
+                                                                                                       "ref_id":  "A_5e90978857f3_p154_c001",
+                                                                                                       "snippet":  "5,452 7,902 23,278 32,453 Profit after tax from discontinued operation - - 4,871 (646) Profit for the year 5,452 7,902 28,149 31,807 Other comprehensive income 113 439 6,462 6,323 Total other comprehensive income for the year 5,565 8,341 34,611 38,130 Attributable to: Shareholders of the Company 34,255 37,764 Non-contâ¦"
+                                                                                                   }
+                                                                                               ]
+                                                                              }
+                                                                          ],
+                                               "referenced_chunk_ids":  [
+                                                                            "A_5e90978857f3_p187_c000",
+                                                                            "A_5e90978857f3_p558_c002",
+                                                                            "A_5e90978857f3_p154_c001",
+                                                                            "A_5e90978857f3_p057_c000",
+                                                                            "A_5e90978857f3_p436_c000",
+                                                                            "A_5e90978857f3_p436_c001",
+                                                                            "A_5e90978857f3_p406_c001",
+                                                                            "A_5e90978857f3_p074_c001",
+                                                                            "A_5e90978857f3_p037_c000",
+                                                                            "A_5e90978857f3_p045_c000",
+                                                                            "A_5e90978857f3_p011_c001",
+                                                                            "A_5e90978857f3_p210_c001",
+                                                                            "A_5e90978857f3_p225_c001",
+                                                                            "A_5e90978857f3_p073_c000",
+                                                                            "A_5e90978857f3_p073_c001",
+                                                                            "A_5e90978857f3_p191_c002",
+                                                                            "A_5e90978857f3_p212_c001"
+                                                                        ],
+                                               "referenced_table_ids":  [
+                                                                            "A_5e90978857f3_p077_t001",
+                                                                            "A_5e90978857f3_p046_t001",
+                                                                            "A_5e90978857f3_p361_t001",
+                                                                            "A_5e90978857f3_p193_t001",
+                                                                            "A_5e90978857f3_p074_t003",
+                                                                            "A_5e90978857f3_p198_t001",
+                                                                            "A_5e90978857f3_p072_t001",
+                                                                            "A_5e90978857f3_p047_t001"
+                                                                        ],
+                                               "warnings":  [
+                                                                "The company faces risks related to global economic and geopolitical environments, including political shifts and disruptions in trade dynamics.",
+                                                                "dropped unknown evidence ref \u0027A_5e90978857f3_p074_t001\u0027",
+                                                                "dropped unknown evidence ref \u0027A_5e90978857f3_p074_t001\u0027",
+                                                                "dropped ungrounded financial metric \u0027Net investment hedge\u0027",
+                                                                "dropped unknown evidence ref \u0027A_5e90978857f3_p074_t001\u0027",
+                                                                "dropped unknown evidence ref \u0027A_5e90978857f3_p074_t001\u0027",
+                                                                "dropped unknown evidence ref \u0027A_5e90978857f3_p074_t001\u0027"
+                                                            ]
+                                           }
+                          },
+                    "B":  {
+                              "company":  "B",
+                              "analysis":  {
+                                               "company":  "B",
+                                               "document_name":  "MMAnnualReportFY2025.pdf",
+                                               "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                               "page_count":  249,
+                                               "company_overview":  {
+                                                                        "summary":  "MAHINDRA \u0026 MAHINDRA LTD. is a diversified group operating in the automotive, farm equipment, financial services, and industrial businesses and consumer services sectors.",
+                                                                        "evidence":  [
+                                                                                         {
+                                                                                             "company":  "B",
+                                                                                             "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                             "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                             "page_number":  116,
+                                                                                             "kind":  "chunk",
+                                                                                             "ref_id":  "B_467c23a8367c_p116_c000",
+                                                                                             "snippet":  "MAHINDRA \u0026 MAHINDRA LTD. Business Responsibility and Sustainability Report 215 Integrated Annual Report 2024-25 216 BUSINESS RESPONSIBILITY AND II. PRODUCTS/SERVICES [GRI 2-6] SUSTAINABILITY REPORT 16. Details of business activities: S. Description of main activity Description of business activity % of No. turnover ofâ¦"
+                                                                                         },
+                                                                                         {
+                                                                                             "company":  "B",
+                                                                                             "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                             "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                             "page_number":  180,
+                                                                                             "kind":  "chunk",
+                                                                                             "ref_id":  "B_467c23a8367c_p180_c002",
+                                                                                             "snippet":  "the Scheme has become effective from the Appointed Net Capital Turnover (times) date i.e. 1st April, 2023. The merger has been accounted under âthe pooling of interests methodâ i.e. in accordance with Appendix C of Ind AS 103 â (Revenue from operations) / [Average working capital (Current assets less Current liabilitiâ¦"
+                                                                                         },
+                                                                                         {
+                                                                                             "company":  "B",
+                                                                                             "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                             "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                             "page_number":  225,
+                                                                                             "kind":  "chunk",
+                                                                                             "ref_id":  "B_467c23a8367c_p225_c000",
+                                                                                             "snippet":  "MAHINDRA \u0026 MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue aboveâ¦"
+                                                                                         }
+                                                                                     ]
+                                                                    },
+                                               "financial_performance":  {
+                                                                             "summary":  "The company reported a significant increase in external revenue from 4,947 crores in FY24 to 7,797 crores in FY25.",
+                                                                             "key_metrics":  [
+                                                                                                 {
+                                                                                                     "metric":  "External Revenue",
+                                                                                                     "value_text":  "7,797 crores",
+                                                                                                     "unit":  null,
+                                                                                                     "year_or_period":  null,
+                                                                                                     "evidence":  [
+                                                                                                                      {
+                                                                                                                          "company":  "B",
+                                                                                                                          "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                                          "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                                          "page_number":  225,
+                                                                                                                          "kind":  "chunk",
+                                                                                                                          "ref_id":  "B_467c23a8367c_p225_c000",
+                                                                                                                          "snippet":  "MAHINDRA \u0026 MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue aboveâ¦"
+                                                                                                                      },
+                                                                                                                      {
+                                                                                                                          "company":  "B",
+                                                                                                                          "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                                          "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                                          "page_number":  89,
+                                                                                                                          "kind":  "table",
+                                                                                                                          "ref_id":  "B_467c23a8367c_p089_t001",
+                                                                                                                          "snippet":  "Segments | FY25 | FY24  â   | 7,797  â   | 4,947"
+                                                                                                                      }
+                                                                                                                  ]
+                                                                                                 },
+                                                                                                 {
+                                                                                                     "metric":  "Internal Revenue",
+                                                                                                     "value_text":  "4,947 crores",
+                                                                                                     "unit":  null,
+                                                                                                     "year_or_period":  null,
+                                                                                                     "evidence":  [
+                                                                                                                      {
+                                                                                                                          "company":  "B",
+                                                                                                                          "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                                          "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                                          "page_number":  225,
+                                                                                                                          "kind":  "chunk",
+                                                                                                                          "ref_id":  "B_467c23a8367c_p225_c000",
+                                                                                                                          "snippet":  "MAHINDRA \u0026 MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue aboveâ¦"
+                                                                                                                      },
+                                                                                                                      {
+                                                                                                                          "company":  "B",
+                                                                                                                          "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                                          "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                                          "page_number":  89,
+                                                                                                                          "kind":  "table",
+                                                                                                                          "ref_id":  "B_467c23a8367c_p089_t001",
+                                                                                                                          "snippet":  "Segments | FY25 | FY24  â   | 7,797  â   | 4,947"
+                                                                                                                      }
+                                                                                                                  ]
+                                                                                                 }
+                                                                                             ],
+                                                                             "evidence":  [
+                                                                                              {
+                                                                                                  "company":  "B",
+                                                                                                  "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                  "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                  "page_number":  225,
+                                                                                                  "kind":  "chunk",
+                                                                                                  "ref_id":  "B_467c23a8367c_p225_c000",
+                                                                                                  "snippet":  "MAHINDRA \u0026 MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue aboveâ¦"
+                                                                                              },
+                                                                                              {
+                                                                                                  "company":  "B",
+                                                                                                  "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                  "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                  "page_number":  89,
+                                                                                                  "kind":  "table",
+                                                                                                  "ref_id":  "B_467c23a8367c_p089_t001",
+                                                                                                  "snippet":  "Segments | FY25 | FY24  â   | 7,797  â   | 4,947"
+                                                                                              },
+                                                                                              {
+                                                                                                  "company":  "B",
+                                                                                                  "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                  "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                  "page_number":  224,
+                                                                                                  "kind":  "chunk",
+                                                                                                  "ref_id":  "B_467c23a8367c_p224_c001",
+                                                                                                  "snippet":  "plans Automotive, Farm Equipment and Services. jointly holding 10% Pursuant to this, the Group has reported four segments, namely Automotive, Farm Equipment, Financial Services and Industrial Businesses and Consumer controlled or more in Services. Financial Services is part of the Services vertical but reported separaâ¦"
+                                                                                              }
+                                                                                          ]
+                                                                         },
+                                               "operational_information":  {
+                                                                               "summary":  "The company operates in four segments: Automotive, Farm Equipment, Financial Services, and Industrial Businesses and Consumer Services.",
+                                                                               "evidence":  [
+                                                                                                {
+                                                                                                    "company":  "B",
+                                                                                                    "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                    "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                    "page_number":  225,
+                                                                                                    "kind":  "chunk",
+                                                                                                    "ref_id":  "B_467c23a8367c_p225_c000",
+                                                                                                    "snippet":  "MAHINDRA \u0026 MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue aboveâ¦"
+                                                                                                },
+                                                                                                {
+                                                                                                    "company":  "B",
+                                                                                                    "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                    "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                    "page_number":  24,
+                                                                                                    "kind":  "chunk",
+                                                                                                    "ref_id":  "B_467c23a8367c_p024_c004",
+                                                                                                    "snippet":  "the country are risks, while proactively (NBFCs) play a pivotal role in this ecosystem, with expected to experience above-normal rainfall, which exploring emerging MMFSL strategically positioned to capitalize on bodes well for Kharif harvesting. opportunities. these opportunities through its strong OEM partnerships, lâ¦"
+                                                                                                },
+                                                                                                {
+                                                                                                    "company":  "B",
+                                                                                                    "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                    "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                    "page_number":  224,
+                                                                                                    "kind":  "chunk",
+                                                                                                    "ref_id":  "B_467c23a8367c_p224_c001",
+                                                                                                    "snippet":  "plans Automotive, Farm Equipment and Services. jointly holding 10% Pursuant to this, the Group has reported four segments, namely Automotive, Farm Equipment, Financial Services and Industrial Businesses and Consumer controlled or more in Services. Financial Services is part of the Services vertical but reported separaâ¦"
+                                                                                                }
+                                                                                            ]
+                                                                           },
+                                               "strategic_information":  {
+                                                                             "summary":  "The company has reported four segments: Automotive, Farm Equipment, Financial Services, and Industrial Businesses and Consumer Services.",
+                                                                             "evidence":  [
+                                                                                              {
+                                                                                                  "company":  "B",
+                                                                                                  "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                  "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                  "page_number":  225,
+                                                                                                  "kind":  "chunk",
+                                                                                                  "ref_id":  "B_467c23a8367c_p225_c000",
+                                                                                                  "snippet":  "MAHINDRA \u0026 MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue aboveâ¦"
+                                                                                              },
+                                                                                              {
+                                                                                                  "company":  "B",
+                                                                                                  "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                  "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                  "page_number":  24,
+                                                                                                  "kind":  "chunk",
+                                                                                                  "ref_id":  "B_467c23a8367c_p024_c004",
+                                                                                                  "snippet":  "the country are risks, while proactively (NBFCs) play a pivotal role in this ecosystem, with expected to experience above-normal rainfall, which exploring emerging MMFSL strategically positioned to capitalize on bodes well for Kharif harvesting. opportunities. these opportunities through its strong OEM partnerships, lâ¦"
+                                                                                              },
+                                                                                              {
+                                                                                                  "company":  "B",
+                                                                                                  "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                  "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                  "page_number":  224,
+                                                                                                  "kind":  "chunk",
+                                                                                                  "ref_id":  "B_467c23a8367c_p224_c001",
+                                                                                                  "snippet":  "plans Automotive, Farm Equipment and Services. jointly holding 10% Pursuant to this, the Group has reported four segments, namely Automotive, Farm Equipment, Financial Services and Industrial Businesses and Consumer controlled or more in Services. Financial Services is part of the Services vertical but reported separaâ¦"
+                                                                                              }
+                                                                                          ]
+                                                                         },
+                                               "business_information":  {
+                                                                            "summary":  "The company has a diversified business portfolio across automotive, farm equipment, financial services, and industrial businesses and consumer services sectors.",
+                                                                            "evidence":  [
+                                                                                             {
+                                                                                                 "company":  "B",
+                                                                                                 "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                 "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                 "page_number":  116,
+                                                                                                 "kind":  "table",
+                                                                                                 "ref_id":  "B_467c23a8367c_p116_t001",
+                                                                                                 "snippet":  "S. No. | Description of main activity | Description of business activity | % of turnover of the entity  â   | Manufacturing | Motor vehicles, trailers, semi-trailers and other Transport Vehicles"
+                                                                                             },
+                                                                                             {
+                                                                                                 "company":  "B",
+                                                                                                 "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                 "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                 "page_number":  180,
+                                                                                                 "kind":  "chunk",
+                                                                                                 "ref_id":  "B_467c23a8367c_p180_c002",
+                                                                                                 "snippet":  "the Scheme has become effective from the Appointed Net Capital Turnover (times) date i.e. 1st April, 2023. The merger has been accounted under âthe pooling of interests methodâ i.e. in accordance with Appendix C of Ind AS 103 â (Revenue from operations) / [Average working capital (Current assets less Current liabilitiâ¦"
+                                                                                             },
+                                                                                             {
+                                                                                                 "company":  "B",
+                                                                                                 "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                 "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                 "page_number":  225,
+                                                                                                 "kind":  "table",
+                                                                                                 "ref_id":  "B_467c23a8367c_p225_t002",
+                                                                                                 "snippet":  "Particulars | Automotive | Farm Equipment | Services |  | Total  â   |  |  | Financial Services | Industrial Businesses and Consumer Services  â"
+                                                                                             }
+                                                                                         ]
+                                                                        },
+                                               "strengths":  [
+                                                                 {
+                                                                     "point":  "The company has a diversified business portfolio across automotive, farm equipment, financial services, and industrial businesses and consumer services sectors.",
+                                                                     "evidence":  [
+                                                                                      {
+                                                                                          "company":  "B",
+                                                                                          "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                          "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                          "page_number":  116,
+                                                                                          "kind":  "table",
+                                                                                          "ref_id":  "B_467c23a8367c_p116_t001",
+                                                                                          "snippet":  "S. No. | Description of main activity | Description of business activity | % of turnover of the entity  â   | Manufacturing | Motor vehicles, trailers, semi-trailers and other Transport Vehicles"
+                                                                                      },
+                                                                                      {
+                                                                                          "company":  "B",
+                                                                                          "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                          "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                          "page_number":  180,
+                                                                                          "kind":  "chunk",
+                                                                                          "ref_id":  "B_467c23a8367c_p180_c002",
+                                                                                          "snippet":  "the Scheme has become effective from the Appointed Net Capital Turnover (times) date i.e. 1st April, 2023. The merger has been accounted under âthe pooling of interests methodâ i.e. in accordance with Appendix C of Ind AS 103 â (Revenue from operations) / [Average working capital (Current assets less Current liabilitiâ¦"
+                                                                                      },
+                                                                                      {
+                                                                                          "company":  "B",
+                                                                                          "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                          "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                          "page_number":  225,
+                                                                                          "kind":  "table",
+                                                                                          "ref_id":  "B_467c23a8367c_p225_t002",
+                                                                                          "snippet":  "Particulars | Automotive | Farm Equipment | Services |  | Total  â   |  |  | Financial Services | Industrial Businesses and Consumer Services  â"
+                                                                                      }
+                                                                                  ]
+                                                                 }
+                                                             ],
+                                               "weaknesses":  [
+                                                                  {
+                                                                      "point":  "The company is exposed to certain financial risks such as credit risk, interest risk, currency risk, and liquidity risk.",
+                                                                      "evidence":  [
+                                                                                       {
+                                                                                           "company":  "B",
+                                                                                           "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                           "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                           "page_number":  169,
+                                                                                           "kind":  "chunk",
+                                                                                           "ref_id":  "B_467c23a8367c_p169_c002",
+                                                                                           "snippet":  "its business, the Company is exposed to certain financial risks namely credit risk, interest risk, currency risk \u0026 liquidity risk. The Companyâs primary focus is to achieve better predictability of financial markets and seek to minimize potential adverse effects on its financial performance. Risk free interest rate ..â¦"
+                                                                                       },
+                                                                                       {
+                                                                                           "company":  "B",
+                                                                                           "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                           "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                           "page_number":  210,
+                                                                                           "kind":  "chunk",
+                                                                                           "ref_id":  "B_467c23a8367c_p210_c001",
+                                                                                           "snippet":  "â USD/INR .................................................. 2,026.87 13.20 â â Financial Risk Management Framework Maturing less than 1 year In the course of its business, the Group is exposed to a certain financial risks namely credit risk, interest risk, currency risk \u0026 liquidity risk. The Groupâs primary focus is â¦"
+                                                                                       }
+                                                                                   ]
+                                                                  }
+                                                              ],
+                                               "risks":  [
+                                                             {
+                                                                 "point":  "The company faces risks related to financial markets, including credit risk, interest risk, currency risk, and liquidity risk.",
+                                                                 "evidence":  [
+                                                                                  {
+                                                                                      "company":  "B",
+                                                                                      "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                      "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                      "page_number":  169,
+                                                                                      "kind":  "chunk",
+                                                                                      "ref_id":  "B_467c23a8367c_p169_c002",
+                                                                                      "snippet":  "its business, the Company is exposed to certain financial risks namely credit risk, interest risk, currency risk \u0026 liquidity risk. The Companyâs primary focus is to achieve better predictability of financial markets and seek to minimize potential adverse effects on its financial performance. Risk free interest rate ..â¦"
+                                                                                  },
+                                                                                  {
+                                                                                      "company":  "B",
+                                                                                      "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                      "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                      "page_number":  210,
+                                                                                      "kind":  "chunk",
+                                                                                      "ref_id":  "B_467c23a8367c_p210_c001",
+                                                                                      "snippet":  "â USD/INR .................................................. 2,026.87 13.20 â â Financial Risk Management Framework Maturing less than 1 year In the course of its business, the Group is exposed to a certain financial risks namely credit risk, interest risk, currency risk \u0026 liquidity risk. The Groupâs primary focus is â¦"
+                                                                                  }
+                                                                              ]
+                                                             }
+                                                         ],
+                                               "important_observations":  [
+                                                                              {
+                                                                                  "point":  "The company has reported a significant increase in external revenue from 4,947 crores in FY24 to 7,797 crores in FY25.",
+                                                                                  "evidence":  [
+                                                                                                   {
+                                                                                                       "company":  "B",
+                                                                                                       "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                       "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                       "page_number":  225,
+                                                                                                       "kind":  "chunk",
+                                                                                                       "ref_id":  "B_467c23a8367c_p225_c000",
+                                                                                                       "snippet":  "MAHINDRA \u0026 MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue aboveâ¦"
+                                                                                                   },
+                                                                                                   {
+                                                                                                       "company":  "B",
+                                                                                                       "document_name":  "MMAnnualReportFY2025.pdf",
+                                                                                                       "document_sha256":  "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+                                                                                                       "page_number":  89,
+                                                                                                       "kind":  "table",
+                                                                                                       "ref_id":  "B_467c23a8367c_p089_t001",
+                                                                                                       "snippet":  "Segments | FY25 | FY24  â   | 7,797  â   | 4,947"
+                                                                                                   }
+                                                                                               ]
+                                                                              }
+                                                                          ],
+                                               "referenced_chunk_ids":  [
+                                                                            "B_467c23a8367c_p116_c000",
+                                                                            "B_467c23a8367c_p075_c000",
+                                                                            "B_467c23a8367c_p180_c002",
+                                                                            "B_467c23a8367c_p192_c000",
+                                                                            "B_467c23a8367c_p201_c000",
+                                                                            "B_467c23a8367c_p191_c004",
+                                                                            "B_467c23a8367c_p224_c001",
+                                                                            "B_467c23a8367c_p225_c000",
+                                                                            "B_467c23a8367c_p208_c000",
+                                                                            "B_467c23a8367c_p020_c003",
+                                                                            "B_467c23a8367c_p024_c004",
+                                                                            "B_467c23a8367c_p056_c001",
+                                                                            "B_467c23a8367c_p005_c002",
+                                                                            "B_467c23a8367c_p127_c003",
+                                                                            "B_467c23a8367c_p169_c002",
+                                                                            "B_467c23a8367c_p210_c001",
+                                                                            "B_467c23a8367c_p063_c004",
+                                                                            "B_467c23a8367c_p064_c000"
+                                                                        ],
+                                               "referenced_table_ids":  [
+                                                                            "B_467c23a8367c_p116_t001",
+                                                                            "B_467c23a8367c_p225_t002",
+                                                                            "B_467c23a8367c_p173_t002",
+                                                                            "B_467c23a8367c_p089_t001",
+                                                                            "B_467c23a8367c_p168_t002",
+                                                                            "B_467c23a8367c_p118_t002",
+                                                                            "B_467c23a8367c_p100_t006",
+                                                                            "B_467c23a8367c_p063_t001"
+                                                                        ],
+                                               "warnings":  [
+                                                                "The company is exposed to certain financial risks such as credit risk, interest risk, currency risk, and liquidity risk."
+                                                            ]
+                                           }
+                          }
+                }
+}

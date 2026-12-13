@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from app.ingest.pipeline import IngestError, ingest_pdf_bytes
+from app.ingest.pdf_reader import validate_pdf_bytes_readable
 from app.tests._fixtures import (
     build_corrupt_bytes,
     build_minimal_pdf_empty,
@@ -103,3 +104,35 @@ def test_pipeline_handles_missing_document_name(tmp_path: Path) -> None:
     content = build_minimal_pdf_two_pages("x", "y")
     state = ingest_pdf_bytes(content=content, company="A", uploads_root=tmp_path)
     assert state.source.document_name.endswith(".pdf")
+
+
+# ---------- regression: corrupt / unreadable PDFs are rejected before persist ----------
+
+
+def test_pipeline_rejects_corrupt_pdf_before_persisting(tmp_path: Path) -> None:
+    """A file that starts with %PDF- but is not a real PDF must be rejected
+    with IngestError and must NOT be written to disk (no orphan files)."""
+    corrupt = b"%PDF- but the body is not really a pdf"
+    before = list((tmp_path / "A").glob("*.pdf")) if (tmp_path / "A").exists() else []
+    with pytest.raises(IngestError):
+        _do_ingest(tmp_path, "A", corrupt, "fake.pdf")
+    after = list((tmp_path / "A").glob("*.pdf")) if (tmp_path / "A").exists() else []
+    assert after == before, "corrupt PDF must not be persisted to disk"
+
+
+def test_pipeline_rejects_scanned_empty_pdf(tmp_path: Path) -> None:
+    """A valid 2-page PDF with no extractable text (scanned/image) is
+    rejected as empty/scanned rather than producing 0 chunks."""
+    content = build_minimal_pdf_two_pages("", "")
+    with pytest.raises(IngestError):
+        _do_ingest(tmp_path, "A", content, "scanned.pdf")
+
+
+def test_pipeline_rejects_truncated_pdf_before_persisting(tmp_path: Path) -> None:
+    """A truncated PDF (valid header, broken body) is rejected before
+    permanent storage."""
+    content = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"  # no %%EOF / xref
+    with pytest.raises(IngestError):
+        _do_ingest(tmp_path, "A", content, "truncated.pdf")
+    after = list((tmp_path / "A").glob("*.pdf")) if (tmp_path / "A").exists() else []
+    assert after == [], "truncated PDF must not be persisted to disk"

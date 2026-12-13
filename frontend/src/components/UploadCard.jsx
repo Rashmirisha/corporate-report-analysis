@@ -23,8 +23,10 @@ export default function UploadCard({
   accent = 'brand',
   meta = null,            // UploadResponse from /api/ingest/upload
   status = 'idle',        // 'idle' | 'uploading' | 'uploaded' | 'error'
+  progress = 0,
   errorMsg = '',
   onUpload = null,        // (company, file) => Promise
+  onDelete = null,
   onClear = null,         // (company) => void  -- clears meta + local file
 }) {
   const [file, setFile] = useState(null)
@@ -110,7 +112,7 @@ export default function UploadCard({
       </label>
 
       <div className="mt-3 min-h-[1.5rem] text-sm">
-        {file && !isUploaded ? (
+        {file && !isUploaded && !isUploading ? (
           <div className="flex items-center justify-between gap-3">
             <div className="truncate">
               <span className="font-medium text-slate-800">{file.name}</span>
@@ -161,9 +163,19 @@ export default function UploadCard({
               {meta.chunk_count} chunks · {meta.table_count} tables ·
               sha256 {meta.document_sha256?.slice(0, 10) || ''}…
             </div>
+            {meta.company_name ? <p className="mt-1 text-xs text-slate-600">Identified company: {meta.company_name}</p> : null}
+            {meta.indexing_status === 'fallback' ? (
+              <p className="mt-2 rounded bg-amber-50 p-2 text-xs text-amber-800" role="status">
+                {meta.indexing_message || 'Semantic index unavailable; TF-IDF retrieval is active.'}
+              </p>
+            ) : null}
+            {onDelete ? <button type="button" onClick={() => onDelete(company)} className="mt-2 text-xs text-rose-700 hover:underline">Remove report</button> : null}
           </div>
         ) : isUploading ? (
-          <p className="italic text-slate-500">Uploading and extracting…</p>
+          <div>
+            <div className="mb-1 flex justify-between text-xs text-slate-500"><span>{progress >= 100 ? 'Upload complete; processing report…' : 'Uploading PDF…'}</span><span>{progress}%</span></div>
+            <progress className="h-2 w-full accent-brand-600" max="100" value={progress} aria-label={`Company ${company} upload progress`} />
+          </div>
         ) : errorToShow ? (
           <p className="text-rose-600">{errorToShow}</p>
         ) : (

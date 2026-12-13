@@ -13,6 +13,7 @@ import pytest
 
 from app.agents.prompts import (
     coerce_llm_json,
+    compact_agent_schema,
     fill_company_metadata,
     system_prompt,
     user_prompt,
@@ -62,6 +63,36 @@ def test_user_prompt_carries_only_own_company_hits() -> None:
 def test_user_prompt_no_hits_announces_empty_evidence() -> None:
     p = user_prompt("A", "Acme.pdf", 5, [])
     assert "No evidence chunks" in p or "no evidence" in p.lower()
+
+
+def test_compact_prompt_requests_ref_ids_not_full_evidence_objects() -> None:
+    s = system_prompt("A")
+    assert '"refs"' in s
+    assert "Do NOT emit full evidence objects" in s
+
+
+def test_compact_schema_requires_every_section() -> None:
+    schema = compact_agent_schema()
+    assert schema["type"] == "object"
+    for key in (
+        "company_overview",
+        "financial_performance",
+        "operational_information",
+        "strategic_information",
+        "business_information",
+        "strengths",
+        "weaknesses",
+        "risks",
+        "important_observations",
+        "warnings",
+    ):
+        assert key in schema["required"]
+        assert key in schema["properties"]
+    assert "refs" in schema["properties"]["company_overview"]["properties"]
+    assert (
+        "refs"
+        in schema["properties"]["financial_performance"]["properties"]["key_metrics"]["items"]["properties"]
+    )
 
 
 def test_coerce_llm_json_strips_fences() -> None:

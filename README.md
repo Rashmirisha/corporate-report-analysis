@@ -1,386 +1,420 @@
-# Corporate Report Analysis & Decision Support
-
-Annual reports from Company A and Company B go in. Two **isolated** AI agents
-(one per company) extract financial / operational / strategic findings,
-grounded in the source PDF — no fabricated numbers, every insight cited to
-a chunk/page. A dedicated comparator then produces a structured, evidence-
-preserving comparison across both reports. Stage 4 adds an interactive
-dashboard.
-
-The LLM is **local Ollama**. There is no cloud / paid API dependency.
-
-This repository **does not** depend on or modify any global system config
-(OpenClaw or otherwise). All LLM connection details live in the project-
-local `backend/.env` file.
-
----
-
-## Stage status
-
-| Stage | What it does                                | Status                                |
-| ----- | ------------------------------------------- | ------------------------------------- |
-| 1     | PDF ingestion, page-aware chunks + tables   | ✅ shipped                            |
-| 2     | Two isolated analysis agents (one per Co.)  | ✅ shipped                            |
-| 3     | Comparative analysis across A and B         | ✅ shipped                            |
-| 4     | Interactive dashboard                       | ⏳ awaiting approval                  |
-| 5     | Hardening, docs, end-to-end demo            | ⏳ awaiting approval                  |
-
----
-
-## Architecture (Stages 1 + 2 + 3)
-
-```
-browser  ─►  frontend (Stage 4, not yet built)
-                │
-                ▼
-   FastAPI backend (uvicorn :3101)
-                │
-   ┌────────────┼─────────────┐
-   │            │             │
- ingest.pdf  agents.runner  comparator.runner
-   │            │             │
-   ▼            ▼             ▼
- local files  LLMClient   LLMClient    ← shared, but agents are isolated
-                │             │
-                ▼             ▼
-            OllamaLLMClient (default)
-            StubLLMClient   (tests only)
-                │
-                ▼
-       Ollama running on
-       http://127.0.0.1:11434
-        (or another host in prod)
-```
-
-### Component layout
-
-```
-backend/
-  app/
-    main.py                FastAPI app: Stage 1 + 2 + 3 routes
-    schemas.py             Pydantic: Company, CompanyState, TextChunk, TableRecord, ...
-    storage.py             In-process CorpusStore (swap for a DB later)
-    ingest/                Stage 1: pdf_reader, chunker, table_extractor, pipeline
-    retrieval/retriever.py Stage 2: company-scoped TF-IDF search
-    agents/
-      llm_client.py        LLMClient protocol + OllamaLLMClient + StubLLMClient + factory
-      prompts.py           per-company system + user prompts, JSON coercion, metadata stamp
-      schemas.py           Pydantic AgentAnalysis (with evidence-required validators)
-      runner.py            analyze_company(), run_analysis_for(), registry, isolation guard
-    comparator/
-      schemas.py           Pydantic ComparativeAnalysis (A/B-isolated evidence, kind taxonomy)
-      prompts.py           comparative system+user prompts, JSON coercion
-      runner.py            run_comparison(), registry, isolation guards, normalisation
-    tests/                 pytest suite (109 tests)
-    data/                  uploads/<company>/<sha256>.pdf  (created at runtime)
-  .env.example             OLLAMA_* template (copy to .env)
-  requirements.txt
-  scripts/
-    smoke_ingest.py        Stage 1 Python E2E
-    smoke_http.mjs         Stage 1 Node/HTTP E2E
-    smoke_stage2.py        Stage 2 end-to-end with stub LLM
-    smoke_stage3.py        Stage 3 end-to-end with stub LLM
-    smoke_real_ollama.py   Stage 3 end-to-end against the real local Ollama (slow; ~2–5 min)
-    verify_stage2.py       Static + dynamic verification harness
-```
-
----
-
-## LLM: Ollama (local, no paid API)
-
-The default LLM provider is **Ollama running locally**. The application
-**never** reads an OpenAI / Anthropic / MiniMax / Gemini key. The
-`backend/.env` file only contains an Ollama endpoint and an Ollama model
-name.
-
-### Why Ollama?
-
-* **Zero paid API dependency.** Everything runs on your own machine.
-* **Easy deployment story.** End users do not need to install Ollama —
-  the deployed server hosts it and the browser just talks to the backend.
-* **Same chat interface.** Ollama exposes an OpenAI-ish chat API, but we
-  use Ollama's native `/api/chat` endpoint for clarity and stability.
-* **CPU-runnable.** A 3B-parameter Q4-quantised model works on a typical
-  laptop; a GPU is not required for this project.
+# Corporate Report Analysis and Decision Support System
 
-### Why `qwen2.5:3b`?
+An AI-powered system for analyzing corporate annual reports, extracting business and financial insights, and comparing two companies using Retrieval-Augmented Generation (RAG), semantic analysis, and dual-agent architecture.
 
-* Small (≈ 2 GB on disk). Fits on a 7–8 GB RAM machine alongside the
-  Python backend.
-* Chat-tuned. Produces well-formed JSON when instructed.
-* Same family as `qwen2.5-coder:7b` (already on the development machine).
-* Good default — swap it for `llama3.2:3b`, `gemma3:4b`, or similar by
-  changing the `OLLAMA_MODEL` env var.
+## 1. Project Overview
 
-### Hardware used for development
+Corporate annual reports contain large amounts of financial, operational, and strategic information. Manually reviewing multiple reports and identifying meaningful differences can be time-consuming.
 
-| Component | Value              |
-| --------- | ------------------ |
-| CPU       | 4 logical cores    |
-| RAM       | 7.8 GB total       |
-| GPU       | none               |
+The **Corporate Report Analysis and Decision Support System** automates this process by allowing users to upload annual reports, retrieve relevant information, generate structured company analyses, and compare two organizations using evidence-grounded AI.
 
-LLM inference on this machine: **CPU-only** via Ollama. A `qwen2.5:3b`
-single round-trip ≈ 10–15 s (first call includes a one-time model load of
-~30 s); full Agent A + Agent B + Comparator pass ≈ 2–5 minutes.
+The system emphasizes:
+- Accurate information extraction from annual reports.
+- Source-grounded responses with document and page references.
+- Independent analysis of two companies.
+- Evidence-based company comparison.
+- Prevention of cross-company information leakage.
+- Reliable persistence of uploaded documents and analysis results.
 
----
+## 2. Key Features
 
-## How to run the backend
+### PDF Upload and Processing
+- Upload any text-based corporate annual report into either comparison slot.
+- Infer a company display name from PDF cover text/metadata, falling back to the filename.
+- Restore the active PDF and parsed corpus after backend restart.
+- Replace or remove a report without mixing vectors or analysis with another upload.
+- Validate PDF readability before storing files.
+- Reject invalid or corrupt PDF uploads.
+- Extract document text and tables.
+- Divide extracted content into searchable chunks.
+- Preserve document and page-level metadata.
 
-### 1. Install Ollama + pull a model
+### Retrieval-Augmented Generation (RAG)
+- Generate document embeddings using Google's Gemini embedding model.
+- Store and retrieve vectors using ChromaDB.
+- Retrieve relevant document chunks for analytical questions.
+- Maintain company-specific document collections.
+- Associate retrieved evidence with source documents and page numbers.
 
-```powershell
-# 1a. Download Ollama from https://ollama.com/download (Windows installer)
-#     — already installed at:
-#        C:\Users\ajith\AppData\Local\Programs\Ollama\ollama.exe
+### Dual-Agent Company Analysis
 
-# 1b. Make sure it's serving:
-ollama serve
+The system uses two independent analysis agents:
 
-# 1c. In another shell, pull the model:
-ollama pull qwen2.5:3b
-```
+- **Company A Agent:** Analyzes the first company's annual report.
+- **Company B Agent:** Analyzes the second company's annual report.
 
-To switch models later, run `ollama pull <name>` and set
-`OLLAMA_MODEL=<name>` in `backend/.env`.
+Each agent independently processes its company's retrieved evidence and generates structured analytical results.
 
-### 2. Install the backend
+### Comparative Analysis
 
-```powershell
-cd C:\Users\ajith\Desktop\projects\corp-report-analysis\backend
-# one-time (venv may already exist from earlier work):
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
+A comparison component analyzes the outputs of both agents.
 
-### 3. Configure the LLM connection
+It supports:
+- Company strengths and weaknesses.
+- Business and operational insights.
+- Risks and opportunities.
+- Financial metric comparison when definitions are equivalent.
+- Evidence-backed comparative conclusions.
 
-```powershell
-copy .env.example .env
-```
+The comparator uses validation and semantic checks to avoid misleading comparisons between unlike financial metrics.
 
-The defaults are:
+### Data Persistence
+- Persist uploaded document metadata.
+- Restore company analysis results after backend restart.
+- Restore saved comparison results.
+- Handle replacement uploads and stale analysis state.
+- Maintain independent company state.
 
-* `OLLAMA_BASE_URL=http://127.0.0.1:11434`
-* `OLLAMA_MODEL=qwen2.5:3b`
-* `OLLAMA_TIMEOUT_SECONDS=900`
-* `OLLAMA_NUM_PREDICT=1536`
-* `OLLAMA_TEMPERATURE=0.2`
-
-Edit `.env` only if your Ollama endpoint differs.
-
-### 4. Run the server
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 3101
-# OpenAPI: http://127.0.0.1:3101/docs
-```
-
----
-
-## Stage 1 + 2 + 3: end-to-end (HTTP API)
-
-```powershell
-# 1. Ingest the two PDFs (each "company" only sees its own PDF).
-curl.exe -F "company=A" -F "file=@Acme.pdf"   http://127.0.0.1:3101/api/ingest/upload
-curl.exe -F "company=B" -F "file=@Globex.pdf" http://127.0.0.1:3101/api/ingest/upload
-
-# 2. Run both agents (Stage 2). Each agent talks to Ollama — this is where
-#    the actual LLM calls happen. With qwen2.5:3b on CPU, expect ~1–3 minutes.
-curl.exe -X POST "http://127.0.0.1:3101/api/agents/run?target=both"
-
-# 3. Read the analyses.
-curl.exe http://127.0.0.1:3101/api/agents/A/analysis
-curl.exe http://127.0.0.1:3101/api/agents/B/analysis
-
-# 4. Run the comparator (Stage 3). One more Ollama call.
-curl.exe -X POST "http://127.0.0.1:3101/api/comparison/run"
-curl.exe http://127.0.0.1:3101/api/comparison
-```
-
-### Test mode (no Ollama needed)
-
-```powershell
-$env:CRA_LLM_STUB = "1"          # forces deterministic stub
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 3101
-```
-
-The `StubLLMClient` raises unless every `complete()` call has been
-prepared via `.expect(...)`. The Stage 2 / Stage 3 smoke scripts and the
-full pytest suite always use the stub — they never need a running Ollama.
-
----
-
-## API endpoints
-
-| Method | Path                                  | Stage | Purpose                                                 |
-| ------ | ------------------------------------- | ----- | ------------------------------------------------------- |
-| GET    | `/api/health`                         | 1     | Liveness (`{"status":"ok","stage":3,...}`).             |
-| POST   | `/api/ingest/upload`                  | 1     | Multipart upload (`company=A\|B`, `file=...`).          |
-| GET    | `/api/corpus`                         | 1     | Both companies' state.                                  |
-| GET    | `/api/corpus/{A\|B}`                  | 1     | One company's state.                                    |
-| DELETE | `/api/corpus`                         | 1     | Reset both corpora (and clear agents + comparison).      |
-| POST   | `/api/agents/run?target=A\|B\|both`   | 2     | Run the agent(s).                                       |
-| GET    | `/api/agents/status`                  | 2     | Run state for both companies.                           |
-| GET    | `/api/agents/{A\|B}/analysis`         | 2     | The persisted `AgentAnalysis` JSON.                     |
-| DELETE | `/api/agents/{A\|B}`                  | 2     | Clear a company's analysis.                             |
-| POST   | `/api/comparison/run`                 | 3     | Run the comparator on A + B analyses.                   |
-| GET    | `/api/comparison`                     | 3     | Run state + latest `ComparativeAnalysis`.               |
-| DELETE | `/api/comparison`                     | 3     | Clear the cached comparison.                            |
-| GET    | `/docs`                               | all   | Swagger UI (FastAPI auto-generated).                    |
-
----
-
-## Environment variables
-
-All variables live in `backend/.env` (gitignored) or are passed in the
-shell. Copy `backend/.env.example` for a starter.
-
-| Variable                  | Default                       | Meaning                                              |
-| ------------------------- | ----------------------------- | ---------------------------------------------------- |
-| `CRA_LLM_PROVIDER`        | `ollama`                      | Informational label only.                            |
-| `OLLAMA_BASE_URL`         | `http://127.0.0.1:11434`      | Local Ollama HTTP endpoint.                          |
-| `OLLAMA_MODEL`            | `qwen2.5:3b`                  | Model name as understood by Ollama.                  |
-| `OLLAMA_TIMEOUT_SECONDS`  | `900`                         | Per-request HTTP timeout (CPU inference is slow).    |
-| `OLLAMA_NUM_PREDICT`      | `1536`                        | Ollama `num_predict` (max tokens per call).          |
-| `OLLAMA_TEMPERATURE`      | `0.2`                         | Low for evidence-stable answers.                     |
-| `CRA_LLM_STUB`            | `0`                           | `1` forces deterministic stub mode (no network).     |
-| `PORT`                    | `3101`                        | FastAPI port (set by uvicorn directly if you wish).  |
-
-**What is NOT read:**
-
-* No `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `MINIMAX_API_KEY` /
-  `GEMINI_API_KEY` env vars. The factory ignores these.
-* No OpenClaw global config — neither read nor written.
-
----
-
-## Running the tests
-
-```powershell
-cd C:\Users\ajith\Desktop\projects\corp-report-analysis\backend
-.\.venv\Scripts\python.exe -m pytest -q
-```
-
-Expected: **109 passed** in ~2 s. Coverage by file:
-
-* Stage 1 (`test_api.py`, `test_chunker.py`, `test_pdf_reader.py`,
-  `test_pipeline.py`, `test_table_extractor.py`, `test_validate.py`):
-  35 tests — PDF reading, chunking, table extraction, validation, full
-  HTTP API.
-* Stage 2: 33 tests
-  * `test_retriever_isolation.py` (6) — retriever never yields the other company.
-  * `test_agent_prompts.py` (7) — system/user prompts, JSON coercion, metadata.
-  * `test_agent_schemas.py` (9) — evidence-required validators, no fabrication.
-  * `test_agent_runner_isolation.py` (6) — A↔B isolation at the runner level.
-  * `test_agents_api.py` (4) — Stage 2 HTTP API with stubbed LLM.
-* Stage 3: 27 tests
-  * `test_comparator_schemas.py` (13) — A/B evidence matching, kind taxonomy.
-  * `test_comparator_runner.py` (10) — A+B handling, fact/derived/insight
-    distinction, isolation.
-  * `test_comparator_api.py` (4) — Stage 3 HTTP API end-to-end with stubs.
-* Stage LLM-Ollama: 14 tests
-  * `test_llm_client_ollama.py` — config, request shape, factory, reachability.
-* All tests run with `CRA_LLM_STUB=1`, so **no Ollama process is required
-  to run the suite**.
-
-### Manual smoke scripts
-
-```powershell
-$env:CRA_LLM_STUB = "1"          # stub mode — no Ollama needed
-
-.\.venv\Scripts\python.exe -m scripts.smoke_ingest     # Stage 1 PDF → corpus
-node scripts\smoke_http.mjs                          # Stage 1 HTTP smoke
-.\.venv\Scripts\python.exe -m scripts.smoke_stage2    # Stage 2 API smoke
-.\.venv\Scripts\python.exe -m scripts.smoke_stage3    # Stage 3 API smoke
-.\.venv\Scripts\python.exe -m scripts.verify_stage2   # 22-check verification harness
-```
-
-### Real Ollama (one-off confidence check, ~2–5 minutes)
-
-```powershell
-# Make sure Ollama is running and qwen2.5:3b is pulled.
-ollama serve
-ollama pull qwen2.5:3b
-
-# Clear env stub flag and run the real smoke:
-Remove-Item env:CRA_LLM_STUB -ErrorAction SilentlyContinue
-.\.venv\Scripts\python.exe -m scripts.smoke_real_ollama
-```
-
-This uploads tiny fixture PDFs, runs Agent A + Agent B + the comparator
-against the local Ollama instance, and writes the result to
-`backend/data/real_ollama_smoke.json`. Slow on CPU — that's normal.
-
----
-
-## Deployment architecture
-
-```
-                    User browser
-                         │
-                         ▼
-              Frontend (Vite / static)
-                         │
-                         ▼
-              Backend (FastAPI on host:3101)
-                         │
-                         ▼
-              Ollama (same host, :11434)
-                         │
-                         ▼
-              Local open-source LLM
-                         │
-                         ▼
-              Backend → JSON over HTTP
-                         │
-                         ▼
-                    User browser
-```
-
-End users do **not** need to install Ollama — the deployment host
-runs it. The browser just talks to the backend.
-
----
-
-## Configuration isolation guarantee
-
-* The OpenClaw global config is **not** read or modified by this project.
-* The application does **not** call any paid cloud LLM API.
-* The only LLM HTTP traffic goes from the backend to
-  `OLLAMA_BASE_URL` (by default `http://127.0.0.1:11434`).
-* Stage 1 does no LLM work at all.
-* Stage 2 isolation tests confirm Agent A and Agent B can never read or
-  cite each other's chunks, tables, or evidence.
-* Stage 3 isolation tests confirm the comparator never mixes Company A
-  evidence into Company B sections or vice versa.
-
----
-
-## License
-
-This project is released under the **MIT License**. See the [LICENSE](./LICENSE)
-file at the repository root for the full text.
+## 3. System Architecture
 
 ```text
-MIT License
-Copyright (c) 2026 Rashmi
+                  USER
+                    |
+                    v
+             FRONTEND (Vite)
+                    |
+                    v
+              FASTAPI BACKEND
+                    |
+                    v
+             PDF UPLOAD MODULE
+                    |
+                    v
+             PDF VALIDATION
+                    |
+                    v
+           TEXT AND TABLE EXTRACTION
+                    |
+                    v
+              TEXT CHUNKING
+                    |
+                    v
+            GEMINI EMBEDDINGS
+                    |
+                    v
+                CHROMADB
+               /         \
+              /           \
+       COMPANY A        COMPANY B
+       COLLECTION       COLLECTION
+           |                 |
+           v                 v
+       AGENT A             AGENT B
+           |                 |
+           v                 v
+      STRUCTURED          STRUCTURED
+       ANALYSIS            ANALYSIS
+           \                 /
+            \               /
+             v             v
+             COMPARATOR
+                  |
+                  v
+          VALIDATION LAYER
+                  |
+                  v
+         COMPARATIVE RESULTS
+                  |
+                  v
+              DASHBOARD
 ```
 
-## Third-party software
+## 4. Technology Stack
 
-This project depends only on permissively-licensed open-source libraries. No
-code from external repositories has been copied into this codebase; the
-following list is provided as an acknowledgement of upstream projects, not as
-a copyright attribution block.
+| Component | Technology |
+|---|---|
+| Programming Language | Python |
+| Backend Framework | FastAPI |
+| Frontend | React |
+| Frontend Build Tool | Vite |
+| Vector Database | ChromaDB |
+| Embedding Model | Gemini Embedding 2 |
+| LLM Processing | Locally hosted LLM through llama-server |
+| Document Processing | PDF extraction and table processing |
+| Testing | Pytest |
+| Version Control | Git and GitHub |
 
-**Backend (Python):** FastAPI, pydantic, numpy, pdfplumber, pypdf, httpx,
-uvicorn, python-multipart, python-dotenv, typing-extensions, pytest,
-pytest-cov. Licenses: MIT and BSD-3-Clause.
+## 5. Vector Database Organization
 
-**Frontend (JavaScript):** React, React DOM, React Router, Recharts, Vite,
-Tailwind CSS, PostCSS, Autoprefixer, Vitest, Testing Library. Licenses: MIT.
+The system maintains separate ChromaDB collections for the two companies.
 
-No copyleft (GPL / AGPL / LGPL / SSPL) or commercial-license dependencies are
-used.
+| Collection | Purpose |
+|---|---|
+| company_a | Stores Company A document embeddings |
+| company_b | Stores Company B document embeddings |
+
+This separation helps prevent retrieval results from one company from contaminating the analysis of another.
+
+### Verified Production Corpus
+
+The Phase 9 integrity check confirmed:
+
+| Collection | Vector count |
+|---|---:|
+| company_a | 1,679 |
+| company_b | 1,263 |
+| Total | 2,942 |
+
+ChromaDB integrity check: **OK**.
+
+## 6. Project Structure
+
+The following represents the main application structure.
+
+```text
+corp-report-analysis/
+│
+├── backend/
+│   ├── app/
+│   │   ├── agents/
+│   │   ├── comparator/
+│   │   ├── financial/
+│   │   ├── ingest/
+│   │   ├── retrieval/
+│   │   ├── schemas.py
+│   │   ├── bootstrap.py
+│   │   └── main.py
+│   │
+│   ├── tests/
+│   ├── data/
+│   ├── .env.example
+│   └── requirements.txt
+│
+├── frontend/
+│   ├── src/
+│   │   └── components/
+│   ├── package.json
+│   └── vite.config.js
+│
+├── docs/
+│   └── phase-9-test-report.md
+│
+└── README.md
+```
+
+## 7. Installation and Setup
+
+### Prerequisites
+
+- Python 3.10 or a compatible version supported by the project dependencies.
+- Node.js and npm.
+- Google Gemini API key.
+- Git.
+- Sufficient system memory and storage for PDF processing and local LLM execution.
+
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/Rashmirisha/corporate-report-analysis.git
+
+cd corporate-report-analysis
+```
+
+### Step 2: Backend Setup
+
+```bash
+cd backend
+
+python -m venv .venv
+```
+
+Activate the environment on Windows:
+
+```powershell
+.venv\Scripts\activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt -r requirements-chroma.txt
+```
+
+### Step 3: Environment Configuration
+
+Create a `.env` file using `.env.example`.
+
+Configure the required credentials and settings, including:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+```
+
+Configure additional embedding, database, and LLM settings according to `.env.example`.
+
+**Important:** Never commit `.env` files, API keys, or other credentials to GitHub.
+
+### Step 4: Start the Backend
+
+```bash
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 3101
+```
+
+### Step 5: Frontend Setup
+
+Open another terminal:
+
+```bash
+cd frontend
+
+npm install
+
+npm run dev
+```
+
+Use the local development URL printed by Vite.
+
+Ensure that the frontend API proxy and backend port are configured consistently.
+
+### Step 6: Local LLM Configuration
+
+The comparison workflow uses a locally hosted LLM through `llama-server`.
+
+Configure the model and server settings according to the project's environment configuration.
+
+The Phase 9 comparator was validated using:
+- 16K context window.
+- 4K output limit.
+- Raw response capture.
+- Resilient JSON extraction and repair.
+
+## 8. API Endpoints
+
+The application exposes the following primary API operations.
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/api/health` | GET | Check backend health |
+| `/api/ingest/upload` | POST | Upload and ingest annual reports |
+| `/api/corpus` | GET | Retrieve corpus information |
+| `/api/agents/run` | POST | Execute company analysis agents |
+| `/api/comparison/run` | POST | Generate company comparison |
+
+Additional status and persistence endpoints may be available depending on the application configuration.
+
+## 9. Financial Comparison and Validation
+
+Financial comparison requires more than matching numerical values.
+
+For example, comparing online-store sales from one company with total company revenue from another would produce a misleading conclusion.
+
+The system therefore includes:
+- Financial metric extraction and normalization.
+- Metric-definition validation.
+- Evidence reference validation.
+- Semantic comparison checks.
+- Rejection or withholding of unsupported comparisons.
+
+When equivalent financial metrics cannot be verified for both companies, the comparator explicitly withholds the numerical comparison rather than inventing a result.
+
+## 10. Testing and Validation
+
+The backend test suite covers ingestion, retrieval, agents, comparison, JSON extraction, persistence, and related functionality.
+
+### Current Local Verification (2026-12-12)
+
+| Test | Result |
+|---|---|
+| Backend test suite | 221 passed |
+| Failed backend tests | 0 |
+| Frontend test suite | 22 passed |
+| Frontend production build | Passed (Vite; one large-chunk advisory) |
+| Two-company upload, Chroma isolation, dual-agent/comparator flow | Passed with generated PDFs, fake embeddings and stub LLMs |
+| Replacement, deletion metadata, and corpus restart restoration | Passed in regression tests |
+| Dependency consistency (`pip check`) | Passed |
+
+The full backend suite and the frontend suite were run in this checkout. The
+new-company flow uses generated Juniper Labs and Orchid Robotics PDFs, a local
+Chroma store with deterministic fake embeddings, and stub LLM responses. It
+checks source/page metadata and company isolation, then replaces one report and
+simulates restoring the corpus after a restart. No live Gemini or Ollama
+requests were made during this verification.
+
+The historical comparator validation below is retained as a prior report, not
+as a test run repeated during the current local verification.
+
+### Historical Comparator Validation
+
+The fixed comparator was tested using saved Amazon and Walmart analyses.
+
+| Validation | Result |
+|---|---|
+| Company identity | Correct |
+| Evidence references | 188 |
+| Unresolved references | 0 |
+| Ungrounded references | 0 |
+| Incorrect page references | 0 |
+| SHA/document mismatches | 0 |
+| Unlike financial metric comparisons | None |
+
+The comparator correctly withheld unsupported financial comparisons.
+
+### Production Data Integrity
+
+The Phase 9 verification also confirmed:
+- Production PDF files remained unchanged.
+- Production ChromaDB was inspected read-only.
+- Both company collections retained their expected vector counts.
+- No API keys were exposed.
+- Phase 9 testing used isolated data directories.
+
+## 11. Current Limitations
+
+The following limitations were identified during Phase 9:
+
+1. The analysis agents did not consistently extract all headline financial totals.
+2. Some financial comparisons therefore lack sufficient equivalent evidence.
+3. Section-level hints and claim-level summaries require improvement.
+4. SWOT outputs can be made more comprehensive.
+5. Some extracted tables remain single-column.
+6. Frontend browser-based end-to-end testing remains separate from the completed JSX syntax check.
+
+These are identified improvement areas rather than claims of completed functionality.
+
+## 12. Future Enhancements
+
+Potential improvements include:
+
+- Improve financial headline metric extraction.
+- Introduce stronger claim-level evidence verification.
+- Improve table reconstruction and multi-column table extraction.
+- Enhance SWOT analysis and risk identification.
+- Add comprehensive frontend end-to-end tests.
+- Improve comparison visualizations and financial dashboards.
+- Support additional companies and larger document collections.
+- Improve processing efficiency for large annual reports.
+
+## 13. Research and Development
+
+This project explores the application of Retrieval-Augmented Generation, multi-agent systems, semantic validation, and vector databases to corporate financial report analysis.
+
+The architecture focuses on making AI-generated insights more traceable, reproducible, and reliable through document-level evidence and independent company analysis.
+
+## 14. Project Status
+
+**Current checkout: dynamic two-slot report workflow implemented and locally verified.**
+
+- Backend: 221 tests passed.
+- Frontend: 22 tests passed; production build passed.
+- Upload, replacement, deletion metadata, restart restore, Chroma isolation, and automatic dual-agent comparison: covered by offline regression tests.
+- Live Gemini and Ollama integration: not exercised in this verification.
+
+The system supports two active comparison slots (A and B); it is not an
+unbounded multi-company workspace. Company identity detection is best-effort,
+and scanned PDFs requiring OCR are not supported.
+
+## 15. License
+
+This project is licensed under the **MIT License**.
+
+Copyright (c) 2026 Rashmi Risha J
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY.
+
+See the [MIT License](LICENSE) file for the complete license terms.
+
+---

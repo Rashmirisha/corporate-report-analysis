@@ -1,0 +1,333 @@
+{
+  "company": "B",
+  "status": "completed",
+  "started_at": 1796370973.0987697,
+  "completed_at": 1796370973.0987697,
+  "error": null,
+  "analysis": {
+    "company": "B",
+    "document_name": "MMAnnualReportFY2025.pdf",
+    "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+    "page_count": 249,
+    "company_overview": {
+      "summary": "MAHINDRA & MAHINDRA LTD. is a diversified company operating in various sectors including automotive, farm equipment, services, and financial services. The company has a consolidated report divided into segments: Automotive, Farm Equipment, Financial Services, and Industrial Businesses and Consumer Services.",
+      "evidence": [
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 116,
+          "kind": "chunk",
+          "ref_id": "B_467c23a8367c_p116_c000",
+          "snippet": "MAHINDRA & MAHINDRA LTD. Business Responsibility and Sustainability Report 215 Integrated Annual Report 2024-25 216 BUSINESS RESPONSIBILITY AND II. PRODUCTS/SERVICES [GRI 2-6] SUSTAINABILITY REPORT 16. Details of business activities: S. Description of main activity Description of business activity % of No. turnover of…"
+        },
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 180,
+          "kind": "chunk",
+          "ref_id": "B_467c23a8367c_p180_c002",
+          "snippet": "the Scheme has become effective from the Appointed Net Capital Turnover (times) date i.e. 1st April, 2023. The merger has been accounted under ‘the pooling of interests method’ i.e. in accordance with Appendix C of Ind AS 103 – (Revenue from operations) / [Average working capital (Current assets less Current liabiliti…"
+        },
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 225,
+          "kind": "chunk",
+          "ref_id": "B_467c23a8367c_p225_c000",
+          "snippet": "MAHINDRA & MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue above…"
+        },
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 224,
+          "kind": "chunk",
+          "ref_id": "B_467c23a8367c_p224_c001",
+          "snippet": "plans Automotive, Farm Equipment and Services. jointly holding 10% Pursuant to this, the Group has reported four segments, namely Automotive, Farm Equipment, Financial Services and Industrial Businesses and Consumer controlled or more in Services. Financial Services is part of the Services vertical but reported separa…"
+        }
+      ]
+    },
+    "financial_performance": {
+      "summary": "The company reported a significant increase in total revenue from 4,947 crores in FY24 to 7,797 crores in FY25, with a growth of 58.6%.",
+      "key_metrics": [
+        {
+          "metric": "Total Revenue",
+          "value_text": "7,797 crores",
+          "unit": null,
+          "year_or_period": null,
+          "evidence": [
+            {
+              "company": "B",
+              "document_name": "MMAnnualReportFY2025.pdf",
+              "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+              "page_number": 225,
+              "kind": "chunk",
+              "ref_id": "B_467c23a8367c_p225_c000",
+              "snippet": "MAHINDRA & MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue above…"
+            }
+          ]
+        },
+        {
+          "metric": "Total Revenue FY24",
+          "value_text": "4,947 crores",
+          "unit": null,
+          "year_or_period": null,
+          "evidence": [
+            {
+              "company": "B",
+              "document_name": "MMAnnualReportFY2025.pdf",
+              "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+              "page_number": 89,
+              "kind": "table",
+              "ref_id": "B_467c23a8367c_p089_t001",
+              "snippet": "Segments | FY25 | FY24  ‖   | 7,797  ‖   | 4,947"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 225,
+          "kind": "chunk",
+          "ref_id": "B_467c23a8367c_p225_c000",
+          "snippet": "MAHINDRA & MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue above…"
+        },
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 89,
+          "kind": "table",
+          "ref_id": "B_467c23a8367c_p089_t001",
+          "snippet": "Segments | FY25 | FY24  ‖   | 7,797  ‖   | 4,947"
+        }
+      ]
+    },
+    "operational_information": {
+      "summary": "The company has four main segments: Automotive, Farm Equipment, Financial Services, and Industrial Businesses and Consumer Services. The company has also reported four segments: Automotive, Farm Equipment, Financial Services, and Industrial Businesses and Consumer Services.",
+      "evidence": [
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 225,
+          "kind": "chunk",
+          "ref_id": "B_467c23a8367c_p225_c000",
+          "snippet": "MAHINDRA & MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue above…"
+        },
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 224,
+          "kind": "chunk",
+          "ref_id": "B_467c23a8367c_p224_c001",
+          "snippet": "plans Automotive, Farm Equipment and Services. jointly holding 10% Pursuant to this, the Group has reported four segments, namely Automotive, Farm Equipment, Financial Services and Industrial Businesses and Consumer controlled or more in Services. Financial Services is part of the Services vertical but reported separa…"
+        }
+      ]
+    },
+    "strategic_information": {
+      "summary": "The company has four main segments: Automotive, Farm Equipment, Financial Services, and Industrial Businesses and Consumer Services. The company has also reported four segments: Automotive, Farm Equipment, Financial Services, and Industrial Businesses and Consumer Services.",
+      "evidence": [
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 225,
+          "kind": "chunk",
+          "ref_id": "B_467c23a8367c_p225_c000",
+          "snippet": "MAHINDRA & MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue above…"
+        },
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 224,
+          "kind": "chunk",
+          "ref_id": "B_467c23a8367c_p224_c001",
+          "snippet": "plans Automotive, Farm Equipment and Services. jointly holding 10% Pursuant to this, the Group has reported four segments, namely Automotive, Farm Equipment, Financial Services and Industrial Businesses and Consumer controlled or more in Services. Financial Services is part of the Services vertical but reported separa…"
+        }
+      ]
+    },
+    "business_information": {
+      "summary": "The company has a diversified business portfolio across automotive, farm equipment, services, and financial services. The company has also reported four segments: Automotive, Farm Equipment, Financial Services, and Industrial Businesses and Consumer Services.",
+      "evidence": [
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 116,
+          "kind": "table",
+          "ref_id": "B_467c23a8367c_p116_t001",
+          "snippet": "S. No. | Description of main activity | Description of business activity | % of turnover of the entity  ‖   | Manufacturing | Motor vehicles, trailers, semi-trailers and other Transport Vehicles"
+        },
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 225,
+          "kind": "table",
+          "ref_id": "B_467c23a8367c_p225_t002",
+          "snippet": "Particulars | Automotive | Farm Equipment | Services |  | Total  ‖   |  |  | Financial Services | Industrial Businesses and Consumer Services  ‖"
+        },
+        {
+          "company": "B",
+          "document_name": "MMAnnualReportFY2025.pdf",
+          "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+          "page_number": 224,
+          "kind": "chunk",
+          "ref_id": "B_467c23a8367c_p224_c001",
+          "snippet": "plans Automotive, Farm Equipment and Services. jointly holding 10% Pursuant to this, the Group has reported four segments, namely Automotive, Farm Equipment, Financial Services and Industrial Businesses and Consumer controlled or more in Services. Financial Services is part of the Services vertical but reported separa…"
+        }
+      ]
+    },
+    "strengths": [
+      {
+        "point": "The company has a diversified business portfolio across automotive, farm equipment, services, and financial services.",
+        "evidence": [
+          {
+            "company": "B",
+            "document_name": "MMAnnualReportFY2025.pdf",
+            "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+            "page_number": 116,
+            "kind": "table",
+            "ref_id": "B_467c23a8367c_p116_t001",
+            "snippet": "S. No. | Description of main activity | Description of business activity | % of turnover of the entity  ‖   | Manufacturing | Motor vehicles, trailers, semi-trailers and other Transport Vehicles"
+          },
+          {
+            "company": "B",
+            "document_name": "MMAnnualReportFY2025.pdf",
+            "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+            "page_number": 225,
+            "kind": "table",
+            "ref_id": "B_467c23a8367c_p225_t002",
+            "snippet": "Particulars | Automotive | Farm Equipment | Services |  | Total  ‖   |  |  | Financial Services | Industrial Businesses and Consumer Services  ‖"
+          },
+          {
+            "company": "B",
+            "document_name": "MMAnnualReportFY2025.pdf",
+            "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+            "page_number": 224,
+            "kind": "chunk",
+            "ref_id": "B_467c23a8367c_p224_c001",
+            "snippet": "plans Automotive, Farm Equipment and Services. jointly holding 10% Pursuant to this, the Group has reported four segments, namely Automotive, Farm Equipment, Financial Services and Industrial Businesses and Consumer controlled or more in Services. Financial Services is part of the Services vertical but reported separa…"
+          }
+        ]
+      }
+    ],
+    "weaknesses": [
+      {
+        "point": "The company is exposed to certain financial risks such as credit risk, interest risk, currency risk, and liquidity risk.",
+        "evidence": [
+          {
+            "company": "B",
+            "document_name": "MMAnnualReportFY2025.pdf",
+            "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+            "page_number": 169,
+            "kind": "chunk",
+            "ref_id": "B_467c23a8367c_p169_c002",
+            "snippet": "its business, the Company is exposed to certain financial risks namely credit risk, interest risk, currency risk & liquidity risk. The Company’s primary focus is to achieve better predictability of financial markets and seek to minimize potential adverse effects on its financial performance. Risk free interest rate ..…"
+          },
+          {
+            "company": "B",
+            "document_name": "MMAnnualReportFY2025.pdf",
+            "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+            "page_number": 210,
+            "kind": "chunk",
+            "ref_id": "B_467c23a8367c_p210_c001",
+            "snippet": "— USD/INR .................................................. 2,026.87 13.20 — — Financial Risk Management Framework Maturing less than 1 year In the course of its business, the Group is exposed to a certain financial risks namely credit risk, interest risk, currency risk & liquidity risk. The Group’s primary focus is …"
+          }
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "point": "The company faces risks such as credit risk, interest risk, currency risk, and liquidity risk.",
+        "evidence": [
+          {
+            "company": "B",
+            "document_name": "MMAnnualReportFY2025.pdf",
+            "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+            "page_number": 169,
+            "kind": "chunk",
+            "ref_id": "B_467c23a8367c_p169_c002",
+            "snippet": "its business, the Company is exposed to certain financial risks namely credit risk, interest risk, currency risk & liquidity risk. The Company’s primary focus is to achieve better predictability of financial markets and seek to minimize potential adverse effects on its financial performance. Risk free interest rate ..…"
+          },
+          {
+            "company": "B",
+            "document_name": "MMAnnualReportFY2025.pdf",
+            "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+            "page_number": 210,
+            "kind": "chunk",
+            "ref_id": "B_467c23a8367c_p210_c001",
+            "snippet": "— USD/INR .................................................. 2,026.87 13.20 — — Financial Risk Management Framework Maturing less than 1 year In the course of its business, the Group is exposed to a certain financial risks namely credit risk, interest risk, currency risk & liquidity risk. The Group’s primary focus is …"
+          }
+        ]
+      }
+    ],
+    "important_observations": [
+      {
+        "point": "The company has reported a significant increase in total revenue from 4,947 crores in FY24 to 7,797 crores in FY25, with a growth of 58.6%.",
+        "evidence": [
+          {
+            "company": "B",
+            "document_name": "MMAnnualReportFY2025.pdf",
+            "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+            "page_number": 225,
+            "kind": "chunk",
+            "ref_id": "B_467c23a8367c_p225_c000",
+            "snippet": "MAHINDRA & MAHINDRA LTD. Consolidated Accounts 433 Integrated Annual Report 2024-25 434 45. Segment Information (Continued) 45. Segment Information (Continued) Rupees crores Rupees crores Particulars Automotive Farm Services Total Particulars 2025 2024 Equipment Financial Industrial Out of total external revenue above…"
+          },
+          {
+            "company": "B",
+            "document_name": "MMAnnualReportFY2025.pdf",
+            "document_sha256": "467c23a8367ce8c6e259adebf96e24b98beeb976eba4b5d0fe806c08c32670a8",
+            "page_number": 89,
+            "kind": "table",
+            "ref_id": "B_467c23a8367c_p089_t001",
+            "snippet": "Segments | FY25 | FY24  ‖   | 7,797  ‖   | 4,947"
+          }
+        ]
+      }
+    ],
+    "referenced_chunk_ids": [
+      "B_467c23a8367c_p116_c000",
+      "B_467c23a8367c_p075_c000",
+      "B_467c23a8367c_p180_c002",
+      "B_467c23a8367c_p192_c000",
+      "B_467c23a8367c_p201_c000",
+      "B_467c23a8367c_p191_c004",
+      "B_467c23a8367c_p224_c001",
+      "B_467c23a8367c_p225_c000",
+      "B_467c23a8367c_p208_c000",
+      "B_467c23a8367c_p020_c003",
+      "B_467c23a8367c_p024_c004",
+      "B_467c23a8367c_p056_c001",
+      "B_467c23a8367c_p005_c002",
+      "B_467c23a8367c_p127_c003",
+      "B_467c23a8367c_p169_c002",
+      "B_467c23a8367c_p210_c001",
+      "B_467c23a8367c_p063_c004",
+      "B_467c23a8367c_p064_c000"
+    ],
+    "referenced_table_ids": [
+      "B_467c23a8367c_p116_t001",
+      "B_467c23a8367c_p225_t002",
+      "B_467c23a8367c_p173_t002",
+      "B_467c23a8367c_p089_t001",
+      "B_467c23a8367c_p168_t002",
+      "B_467c23a8367c_p118_t002",
+      "B_467c23a8367c_p100_t006",
+      "B_467c23a8367c_p063_t001"
+    ],
+    "warnings": [
+      "The company is exposed to certain financial risks such as credit risk, interest risk, currency risk, and liquidity risk."
+    ]
+  }
+}

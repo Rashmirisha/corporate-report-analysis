@@ -48,6 +48,7 @@ from app.comparator.prompts import (
     coerce_llm_json,
     comparative_system_prompt,
     comparative_user_prompt,
+    compact_comparison_schema,
 )
 from app.comparator.schemas import (
     ComparativeAnalysis,
@@ -61,6 +62,7 @@ from app.comparator.schemas import (
     KeyDifference,
     ComparativeInsight,
 )
+from app import runtime_state
 
 
 # ---------------- Errors ----------------
@@ -100,6 +102,7 @@ class _ComparisonRegistry:
     def reset(self) -> None:
         with _lock:
             self._state = ComparisonRunState()
+        runtime_state.clear("comparison")
 
     def store(self, analysis: ComparativeAnalysis, warnings: List[str], elapsed: float) -> None:
         with _lock:
@@ -113,6 +116,7 @@ class _ComparisonRegistry:
             if warnings:
                 # Side-channel: warnings land on the analysis itself.
                 analysis.warnings = list(analysis.warnings) + warnings
+            runtime_state.save("comparison", self._state.model_dump(mode="json"))
 
     def mark_running(self) -> None:
         with _lock:
@@ -123,6 +127,7 @@ class _ComparisonRegistry:
                 started_at=datetime.now(timezone.utc).isoformat(),
                 completed_at=None,
             )
+        runtime_state.clear("comparison")
 
     def mark_failed(self, err: str) -> None:
         with _lock:
@@ -133,9 +138,26 @@ class _ComparisonRegistry:
                 started_at=None,
                 completed_at=datetime.now(timezone.utc).isoformat(),
             )
+        runtime_state.clear("comparison")
 
 
 _REGISTRY = _ComparisonRegistry()
+
+
+def _restore_comparison() -> None:
+    """Load the last completed comparison from disk, if any."""
+    data = runtime_state.load("comparison")
+    if not isinstance(data, dict):
+        return
+    try:
+        state = ComparisonRunState.model_validate(data)
+    except Exception:  # noqa: BLE001 - stale/corrupt cache is non-fatal
+        return
+    if state.status == "completed" and state.analysis is not None:
+        _REGISTRY._state = state
+
+
+_restore_comparison()
 
 
 def get_comparison() -> ComparisonRunState:
@@ -271,7 +293,14 @@ def _fill_evidence_list(
 
 # ---------------- Shape normalisation ----------------
 
-def _safe_section(a_dict: Dict[str, Any], b_dict: Dict[str, Any], narrative: str = "") -> Dict[str, Any]:
+def _safe_section(
+    a_dict: Dict[str, Any],
+    b_dict: Dict[str, Any],
+    narrative: str = "",
+    *,
+    evidence: Optional[List[Any]] = None,
+    narrative_kind: str = "derived",
+) -> Dict[str, Any]:
     return {
         "a": {
             "company": "A",
@@ -284,8 +313,8 @@ def _safe_section(a_dict: Dict[str, Any], b_dict: Dict[str, Any], narrative: str
             "evidence": (b_dict.get("evidence") if isinstance(b_dict, dict) else None) or [],
         },
         "narrative": narrative or "Not available in the provided reports.",
-        "narrative_kind": "derived",
-        "evidence": [],
+        "narrative_kind": narrative_kind if narrative_kind in ("fact", "derived", "insight") else "derived",
+        "evidence": evidence or [],
     }
 
 
@@ -309,8 +338,8 @@ def _empty_analysis(
         }
 
     payload: Dict[str, Any] = {
-        "company_a_name": analysis_a.document_name,
-        "company_b_name": analysis_b.document_name,
+        "company_a_name": analysis_a.company_name or analysis_a.document_name,
+        "company_b_name": analysis_b.company_name or analysis_b.document_name,
         "overview_comparison": section(),
         "financial_comparison": {
             "a": [], "b": [],
@@ -334,6 +363,305 @@ def _empty_analysis(
     return ComparativeAnalysis.model_validate(payload)
 
 
+# ---------------- Compact ref-id contract expansion ----------------
+
+_SECTION_KEYS = (
+    "overview_comparison",
+    "operational_comparison",
+    "business_comparison",
+    "strategic_comparison",
+    "strengths_comparison",
+    "weaknesses_comparison",
+    "risks_comparison",
+    "important_observations_comparison",
+)
+
+# Sections the LLM is asked to produce. The other four are derived
+# deterministically from the two agent analyses (see below), which keeps the
+# compact JSON reply inside the small model's output budget.
+_LLM_SECTION_KEYS = (
+    "overview_comparison",
+    "operational_comparison",
+    "business_comparison",
+    "strategic_comparison",
+)
+
+
+def _company_value(company: Any) -> str:
+    return str(getattr(company, "value", company))
+
+
+def _is_compact_comparison(parsed: Dict[str, Any]) -> bool:
+    """True when the model used the compact ``refs`` contract."""
+    if not isinstance(parsed, dict):
+        return False
+    for key in _LLM_SECTION_KEYS + ("financial_comparison",):
+        sec = parsed.get(key)
+        if not isinstance(sec, dict):
+            continue
+        if "refs" in sec:
+            return True
+        for side in ("a", "b"):
+            side_obj = sec.get(side)
+            if isinstance(side_obj, dict) and "refs" in side_obj:
+                return True
+            if isinstance(side_obj, list):
+                for item in side_obj:
+                    if isinstance(item, dict) and "refs" in item:
+                        return True
+    for key in ("trends", "key_differences", "overall_comparative_insights"):
+        for item in parsed.get(key) or []:
+            if isinstance(item, dict) and "refs" in item:
+                return True
+    return False
+
+
+def _build_evidence_lookup(
+    analysis_a: AgentAnalysis,
+    analysis_b: AgentAnalysis,
+) -> Dict[str, Any]:
+    """ref_id -> EvidenceRef for every source cited by either analysis."""
+    lookup: Dict[str, Any] = {}
+    for analysis in (analysis_a, analysis_b):
+        for ev in analysis.cited_evidence():
+            lookup.setdefault(ev.ref_id, ev)
+    return lookup
+
+
+def _expand_refs(
+    container: Dict[str, Any],
+    lookup: Dict[str, Any],
+    warnings: List[str],
+    *,
+    allowed: Optional[set],
+    kind: str = "fact",
+) -> None:
+    """Replace ``refs`` on ``container`` with full ComparisonEvidence dicts."""
+    if not isinstance(container, dict):
+        return
+    refs = container.pop("refs", None)
+    if refs is None:
+        refs = container.pop("ref_ids", None)
+    if refs is None:
+        return
+
+    evidence: List[Dict[str, Any]] = []
+    for ref in refs or []:
+        if not isinstance(ref, str) or not ref.strip():
+            continue
+        ev = lookup.get(ref.strip())
+        if ev is None:
+            warnings.append(f"dropped unknown comparison evidence ref {ref!r}")
+            continue
+        company = _company_value(ev.company)
+        if allowed is not None and company not in allowed:
+            warnings.append(
+                f"dropped cross-company comparison ref {ref!r} "
+                f"(expected {sorted(allowed)})"
+            )
+            continue
+        evidence.append(
+            {
+                "company": company,
+                "document_name": ev.document_name,
+                "document_sha256": ev.document_sha256,
+                "page_number": max(1, int(ev.page_number)),
+                "ref_kind": ev.kind,
+                "ref_id": ev.ref_id,
+                "snippet": (ev.snippet or "").strip() or f"evidence from {ev.ref_id}",
+                "kind": kind if kind in ("fact", "derived", "insight") else "fact",
+            }
+        )
+    container["evidence"] = evidence
+
+
+def _expand_compact_comparison(
+    parsed: Dict[str, Any],
+    lookup: Dict[str, Any],
+    warnings: List[str],
+) -> Dict[str, Any]:
+    """Expand a compact ``refs`` payload into schema-ready evidence objects."""
+    for key in _LLM_SECTION_KEYS:
+        sec = parsed.get(key)
+        if not isinstance(sec, dict):
+            continue
+        for side, company in (("a", "A"), ("b", "B")):
+            side_obj = sec.get(side)
+            if isinstance(side_obj, dict):
+                side_obj["company"] = company
+                _expand_refs(side_obj, lookup, warnings, allowed={company}, kind="fact")
+        _expand_refs(
+            sec,
+            lookup,
+            warnings,
+            allowed={"A", "B"},
+            kind=sec.get("narrative_kind") or "derived",
+        )
+
+    fp = parsed.get("financial_comparison")
+    if isinstance(fp, dict):
+        for side, company in (("a", "A"), ("b", "B")):
+            metrics = fp.get(side)
+            if not isinstance(metrics, list):
+                continue
+            for metric in metrics:
+                if not isinstance(metric, dict):
+                    continue
+                metric["company"] = company
+                _expand_refs(metric, lookup, warnings, allowed={company}, kind="fact")
+        _expand_refs(
+            fp,
+            lookup,
+            warnings,
+            allowed={"A", "B"},
+            kind=fp.get("narrative_kind") or "derived",
+        )
+
+    for key in ("trends", "key_differences", "overall_comparative_insights"):
+        kept: List[Dict[str, Any]] = []
+        for item in parsed.get(key) or []:
+            if not isinstance(item, dict):
+                continue
+            item_kind = item.get("kind") or "derived"
+            _expand_refs(item, lookup, warnings, allowed={"A", "B"}, kind=item_kind)
+            if item_kind != "insight" and not item.get("evidence"):
+                warnings.append(
+                    f"dropped ungrounded comparison item {item.get('title')!r}"
+                )
+                continue
+            kept.append(item)
+        parsed[key] = kept
+
+    # Optional flat evidence list of ids at the top level.
+    if isinstance(parsed.get("evidence"), list) and parsed["evidence"]:
+        if all(isinstance(x, str) for x in parsed["evidence"]):
+            _expand_refs(parsed, lookup, warnings, allowed={"A", "B"})
+
+    return parsed
+
+
+def _to_comparison_evidence(ev: Any, kind: str = "derived") -> Dict[str, Any]:
+    return {
+        "company": _company_value(ev.company),
+        "document_name": ev.document_name,
+        "document_sha256": ev.document_sha256,
+        "page_number": max(1, int(ev.page_number)),
+        "ref_kind": ev.kind,
+        "ref_id": ev.ref_id,
+        "snippet": (ev.snippet or "").strip() or f"evidence from {ev.ref_id}",
+        "kind": kind if kind in ("fact", "derived", "insight") else "derived",
+    }
+
+
+def _bullets_evidence(bullets: List[Any], kind: str = "derived") -> List[Dict[str, Any]]:
+    seen: set = set()
+    out: List[Dict[str, Any]] = []
+    for bullet in bullets:
+        for ev in bullet.evidence:
+            if ev.ref_id in seen:
+                continue
+            seen.add(ev.ref_id)
+            out.append(_to_comparison_evidence(ev, kind))
+    return out
+
+
+def _derive_bullet_section(bullets_a: List[Any], bullets_b: List[Any]) -> Dict[str, Any]:
+    sentinel = "Not available in the provided reports."
+    a_summary = "; ".join(b.point for b in bullets_a) or sentinel
+    b_summary = "; ".join(b.point for b in bullets_b) or sentinel
+    a_evidence = _bullets_evidence(bullets_a)
+    b_evidence = _bullets_evidence(bullets_b)
+    seen: set = set()
+    combined: List[Dict[str, Any]] = []
+    for ev in a_evidence + b_evidence:
+        if ev["ref_id"] in seen:
+            continue
+        seen.add(ev["ref_id"])
+        combined.append(ev)
+    return {
+        "a": {"company": "A", "summary": a_summary, "evidence": a_evidence},
+        "b": {"company": "B", "summary": b_summary, "evidence": b_evidence},
+        "narrative": "Derived side-by-side from each agent's own analysis.",
+        "narrative_kind": "derived",
+        "evidence": combined,
+    }
+
+
+def _derive_bullet_comparisons(
+    parsed: Dict[str, Any],
+    analysis_a: AgentAnalysis,
+    analysis_b: AgentAnalysis,
+) -> Dict[str, Any]:
+    """Fill the four bullet sections from the agents' own grounded points."""
+    mapping = {
+        "strengths_comparison": (analysis_a.strengths, analysis_b.strengths),
+        "weaknesses_comparison": (analysis_a.weaknesses, analysis_b.weaknesses),
+        "risks_comparison": (analysis_a.risks, analysis_b.risks),
+        "important_observations_comparison": (
+            analysis_a.important_observations,
+            analysis_b.important_observations,
+        ),
+    }
+    for key, (bullets_a, bullets_b) in mapping.items():
+        parsed[key] = _derive_bullet_section(bullets_a, bullets_b)
+    return parsed
+
+
+def _aggregate_comparison_evidence(parsed: Dict[str, Any]) -> Dict[str, Any]:
+    """Build the flat top-level evidence list from every cited comparison item.
+
+    The compact contract makes the LLM emit ref ids per section instead of a
+    flat list, so the flat list is derived here. Order is deterministic:
+    sections first, then financials, trends, differences, insights.
+    """
+    existing = parsed.get("evidence")
+    if isinstance(existing, list) and existing:
+        return parsed
+
+    seen: set = set()
+    collected: List[Dict[str, Any]] = []
+
+    def add(items: Any) -> None:
+        if not isinstance(items, list):
+            return
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            ref = item.get("ref_id")
+            if not ref or ref in seen:
+                continue
+            seen.add(ref)
+            collected.append(item)
+
+    for key in _SECTION_KEYS:
+        section = parsed.get(key)
+        if not isinstance(section, dict):
+            continue
+        for side in ("a", "b"):
+            side_obj = section.get(side)
+            if isinstance(side_obj, dict):
+                add(side_obj.get("evidence"))
+        add(section.get("evidence"))
+
+    financials = parsed.get("financial_comparison")
+    if isinstance(financials, dict):
+        for side in ("a", "b"):
+            metrics = financials.get(side)
+            if isinstance(metrics, list):
+                for metric in metrics:
+                    if isinstance(metric, dict):
+                        add(metric.get("evidence"))
+        add(financials.get("evidence"))
+
+    for key in ("trends", "key_differences", "overall_comparative_insights"):
+        for item in parsed.get(key) or []:
+            if isinstance(item, dict):
+                add(item.get("evidence"))
+
+    parsed["evidence"] = collected
+    return parsed
+
+
 def _normalise_compared_payload(parsed: Dict[str, Any]) -> Dict[str, Any]:
     """Tolerate shape drift from the LLM.
 
@@ -349,6 +677,8 @@ def _normalise_compared_payload(parsed: Dict[str, Any]) -> Dict[str, Any]:
             sec.get("a") if isinstance(sec.get("a"), dict) else {},
             sec.get("b") if isinstance(sec.get("b"), dict) else {},
             narrative=sec.get("narrative", "") if isinstance(sec.get("narrative"), str) else "",
+            evidence=sec.get("evidence") if isinstance(sec.get("evidence"), list) else [],
+            narrative_kind=sec.get("narrative_kind") if isinstance(sec.get("narrative_kind"), str) else "derived",
         )
 
     for key in (
@@ -422,16 +752,27 @@ def run_comparison(
     if client is None:
         client = make_default_client()
 
-    raw = client.complete(system=sys_prompt, user=usr_prompt, json_mode=True)
+    raw = client.complete(
+        system=sys_prompt,
+        user=usr_prompt,
+        json_mode=True,
+        response_schema=compact_comparison_schema(),
+    )
     try:
         parsed = coerce_llm_json(raw)
     except Exception as exc:
         _REGISTRY.mark_failed(f"could not parse comparator JSON: {exc}")
         raise
 
+    if _is_compact_comparison(parsed):
+        lookup = _build_evidence_lookup(analysis_a, analysis_b)
+        parsed = _expand_compact_comparison(parsed, lookup, warnings)
+        parsed = _derive_bullet_comparisons(parsed, analysis_a, analysis_b)
+        parsed = _aggregate_comparison_evidence(parsed)
+
     # Pre-stamp document names so the schema accepts them.
-    parsed.setdefault("company_a_name", analysis_a.document_name)
-    parsed.setdefault("company_b_name", analysis_b.document_name)
+    parsed["company_a_name"] = analysis_a.company_name or analysis_a.document_name
+    parsed["company_b_name"] = analysis_b.company_name or analysis_b.document_name
 
     normalised = _normalise_compared_payload(parsed)
 

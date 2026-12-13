@@ -48,8 +48,9 @@ class LLMConfig:
     provider: str            # "ollama" or "stub" — informational
     base_url: str            # e.g. "http://127.0.0.1:11434"
     model: str               # e.g. "qwen2.5:3b"
-    timeout_seconds: float = 900.0
-    num_predict: int = 1536  # Ollama's "max tokens" knob (covers full AgentAnalysis JSON on CPU; ~5 min on qwen2.5:3b)
+    timeout_seconds: float = 1800.0
+    num_predict: int = 3072  # Ollama's "max tokens" knob (compact JSON replies)
+    num_ctx: int = 8192      # context window; focused evidence pack fits comfortably
     temperature: float = 0.2
     stub: bool = False       # when True, force the deterministic stub
 
@@ -63,8 +64,9 @@ class LLMConfig:
             base_url=os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip()
                 or "http://127.0.0.1:11434",
             model=os.environ.get("OLLAMA_MODEL", "qwen2.5:3b").strip() or "qwen2.5:3b",
-            timeout_seconds=float(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "900")),
-            num_predict=int(os.environ.get("OLLAMA_NUM_PREDICT", "1536")),
+            timeout_seconds=float(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "1800")),
+            num_predict=int(os.environ.get("OLLAMA_NUM_PREDICT", "3072")),
+            num_ctx=int(os.environ.get("OLLAMA_NUM_CTX", "8192")),
             temperature=float(os.environ.get("OLLAMA_TEMPERATURE", "0.2")),
             stub=stub,
         )
@@ -79,7 +81,14 @@ class LLMClient(Protocol):
     """Anything that can answer a prompt + optional system message with a string."""
     config: LLMConfig
 
-    def complete(self, *, system: str, user: str, json_mode: bool = False) -> str: ...
+    def complete(
+        self,
+        *,
+        system: str,
+        user: str,
+        json_mode: bool = False,
+        response_schema: dict | None = None,
+    ) -> str: ...
 
 
 # ---------- Ollama client ----------
@@ -113,7 +122,14 @@ class OllamaLLMClient:
             kwargs["transport"] = self._transport
         self._client = httpx.Client(**kwargs)
 
-    def complete(self, *, system: str, user: str, json_mode: bool = False) -> str:
+    def complete(
+        self,
+        *,
+        system: str,
+        user: str,
+        json_mode: bool = False,
+        response_schema: dict | None = None,
+    ) -> str:
         if not self.config.is_usable():
             raise RuntimeError(
                 "OllamaLLMClient.complete called without a usable configuration. "
@@ -130,10 +146,14 @@ class OllamaLLMClient:
             "options": {
                 "temperature": self.config.temperature,
                 "num_predict": self.config.num_predict,
+                "num_ctx": self.config.num_ctx,
             },
         }
-        if json_mode:
-            payload["format"] = "json"  # Ollama: free-form "json" requests structured JSON.
+        if response_schema is not None:
+            # Ollama structured outputs: constrain decoding to this schema.
+            payload["format"] = response_schema
+        elif json_mode:
+            payload["format"] = "json"  # free-form JSON mode
 
         resp = self._client.post(url, json=payload)
         if resp.status_code >= 400:
@@ -188,7 +208,14 @@ class StubLLMClient:
         )
         return self
 
-    def complete(self, *, system: str, user: str, json_mode: bool = False) -> str:
+    def complete(
+        self,
+        *,
+        system: str,
+        user: str,
+        json_mode: bool = False,
+        response_schema: dict | None = None,
+    ) -> str:
         for script in self._scripts:
             if (
                 (not script.system_contains or script.system_contains in system)

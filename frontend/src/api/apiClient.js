@@ -93,17 +93,29 @@ export const apiClient = {
    * @param {File} file
    * @returns {Promise<UploadResponse>}
    */
-  uploadPdf: (company, file) => {
+  uploadPdf: (company, file, onProgress = () => {}) => {
     const form = new FormData()
     form.append('company', company)
     form.append('file', file, file.name)
-    // Important: do not set Content-Type; the browser sets the boundary.
-    return request('/ingest/upload', {
-      method: 'POST',
-      body: form,
-      headers: {}, // strip Accept override — fetch still sends it
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open('POST', `${API_BASE}/ingest/upload`)
+      xhr.setRequestHeader('Accept', 'application/json')
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)))
+      }
+      xhr.onload = () => {
+        let body = null
+        try { body = JSON.parse(xhr.responseText) } catch (_) { /* show status text below */ }
+        if (xhr.status >= 200 && xhr.status < 300) return resolve(body)
+        reject(new Error(body?.detail || xhr.statusText || `Upload failed (${xhr.status})`))
+      }
+      xhr.onerror = () => reject(new Error('Network error while uploading the PDF.'))
+      xhr.onabort = () => reject(new Error('PDF upload was cancelled.'))
+      xhr.send(form)
     })
   },
+  deleteCompanyCorpus: (company) => request(`/corpus/${company}`, { method: 'DELETE' }),
 
   // --- Stage 2: agents ---
   getAgentsStatus: () => request('/agents/status'),

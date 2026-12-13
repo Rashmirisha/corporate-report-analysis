@@ -20,7 +20,9 @@ Stage 3 endpoints:
 """
 from __future__ import annotations
 
+import logging
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -54,8 +56,84 @@ from app.schemas import (
 from app.storage import store
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
-UPLOADS_ROOT = BACKEND_ROOT / "data" / "uploads"
+UPLOADS_ROOT = Path(os.environ.get("CRA_UPLOADS_DIR", str(BACKEND_ROOT / "data" / "uploads")))
 UPLOADS_ROOT.mkdir(parents=True, exist_ok=True)
+
+logger = logging.getLogger(__name__)
+
+
+class VectorCleanupError(RuntimeError):
+    """Raised when stale company vectors could not be removed reliably."""
+
+
+def _chroma(persist_dir: str):
+    from app.retrieval.chroma_retriever import ChromaRetriever, FakeEmbedder
+
+    # Collection deletion does not need a network embedder. The deterministic
+    # embedder lets cleanup work even when Gemini is unavailable.
+    return ChromaRetriever(persist_dir=persist_dir, embedder=FakeEmbedder())
+
+
+def _clear_company_vectors(company: str) -> None:
+    persist_dir = os.environ.get("CRA_CHROMA_DIR") or str(BACKEND_ROOT / "data" / "chroma_db")
+    try:
+        _chroma(persist_dir).clear(company)
+    except Exception as exc:  # cleanup failure must be visible to the caller
+        raise VectorCleanupError(f"could not clear ChromaDB vectors for company {company}: {exc}") from exc
+
+
+def _index_uploaded_state(state: CompanyState, *, replace: bool) -> tuple[str, str | None]:
+    """Index and verify the active company corpus, reporting fallback clearly."""
+    persist_dir = os.environ.get("CRA_CHROMA_DIR") or str(BACKEND_ROOT / "data" / "chroma_db")
+    try:
+        inspector = _chroma(persist_dir)
+        active = inspector._existing_collection(inspector._name(state.company))
+        indexed_shas = set()
+        if active is not None and active.count():
+            indexed_shas = {
+                str(meta.get("sha256", ""))
+                for meta in (active.get(include=["metadatas"]).get("metadatas") or [])
+            }
+        if replace or (indexed_shas and indexed_shas != {state.source.document_sha256}):
+            _clear_company_vectors(state.company)
+    except Exception as exc:
+        raise VectorCleanupError(f"could not inspect/clear ChromaDB for company {state.company}: {exc}") from exc
+    try:
+        from app.retrieval.chroma_retriever import ChromaRetriever
+        from app.retrieval.embeddings import EmbeddingError, make_embedder
+
+        chroma = ChromaRetriever(persist_dir=persist_dir, embedder=make_embedder())
+        chroma.index_chunks(state.company, state.chunks)
+        pages = {chunk.page_number for chunk in state.chunks}
+        report = chroma.verify_collection(
+            state.company,
+            expected_count=len(state.chunks),
+            expected_pages=pages,
+            expected_sha=state.source.document_sha256,
+        )
+        if report["problems"]:
+            raise EmbeddingError("ChromaDB verification failed: " + "; ".join(report["problems"]))
+        return "indexed", None
+    except Exception as exc:  # configured retrieval fallback remains usable
+        logger.warning("semantic indexing failed for company %s: %s", state.company, exc)
+        # Remove partial vectors so later enabling Chroma cannot mix an
+        # incomplete document with the TF-IDF fallback corpus.
+        try:
+            _clear_company_vectors(state.company)
+        except VectorCleanupError:
+            raise
+        return "fallback", f"Semantic indexing failed; TF-IDF fallback is active. {exc}"
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # CorpusStore restores the active uploaded reports from its persisted,
+    # SHA-verified snapshot. This startup hook only logs corpus/index status.
+    from app.bootstrap import bootstrap_app
+
+    bootstrap_app()
+    yield
+
 
 app = FastAPI(
     title="Corporate Report Analysis",
@@ -65,6 +143,7 @@ app = FastAPI(
         "across A and B). All LLM calls go through CRA_LLM_* env vars."
     ),
     version=__version__,
+    lifespan=lifespan,
 )
 
 
@@ -81,6 +160,7 @@ async def ingest_upload(
     file: UploadFile = File(...),
 ) -> UploadResponse:
     content = await file.read()
+    previous = store.get(company)
     try:
         state = ingest_pdf_bytes(
             content=content,
@@ -92,7 +172,34 @@ async def ingest_upload(
         # 400 for validation failures — caller passed bad input.
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    store.set(state)
+    # A new document for this company invalidates the analyses and
+    # comparison computed from the previous document in this slot.
+    # Only clear when the SHA actually changed so re-uploading the
+    # same PDF does not throw away useful work.
+    document_changed = (
+        previous is not None
+        and previous.source.document_sha256 != state.source.document_sha256
+    )
+    try:
+        indexing_status, indexing_message = _index_uploaded_state(
+            state, replace=document_changed
+        )
+    except VectorCleanupError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    # Persist only after PDF validation and Chroma cleanup/index verification.
+    # CorpusStore writes this snapshot atomically; failures do not return a
+    # successful upload response.
+    try:
+        store.set(state)
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail=f"could not persist uploaded report metadata: {exc}") from exc
+
+    if document_changed:
+        # Only the replaced company's agent analysis is reset; the
+        # comparison (which spans both companies) is also reset.
+        reset_state(company)
+        reset_comparison()
 
     sample_chunk_ids = [c.chunk_id for c in state.chunks[:3]]
     sample_table_ids = [t.table_id for t in state.tables[:3]]
@@ -100,6 +207,7 @@ async def ingest_upload(
     return UploadResponse(
         company=state.company,
         document_name=state.source.document_name,
+        company_name=state.source.company_name,
         document_sha256=state.source.document_sha256,
         document_bytes=state.source.document_bytes,
         page_count=state.source.page_count,
@@ -107,6 +215,9 @@ async def ingest_upload(
         table_count=state.table_count,
         sample_chunk_ids=sample_chunk_ids,
         sample_table_ids=sample_table_ids,
+        indexing_status=indexing_status,
+        indexing_message=indexing_message,
+        document_changed=document_changed,
     )
 
 
@@ -126,11 +237,32 @@ def get_company_corpus(company: Literal["A", "B"]) -> CompanyState:
 
 @app.delete("/api/corpus", status_code=204)
 def reset_corpus() -> JSONResponse:
+    persist_dir = os.environ.get("CRA_CHROMA_DIR") or str(BACKEND_ROOT / "data" / "chroma_db")
+    for company in ("A", "B"):
+        try:
+            _clear_company_vectors(company)
+        except VectorCleanupError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
     store.reset()
     # Also drop any cached Stage-2 analyses and the Stage-3 comparison
     # so a re-upload gives a clean run.
     for c in ("A", "B"):
         reset_state(c)
+    reset_comparison()
+    return JSONResponse(status_code=204, content=None)
+
+
+@app.delete("/api/corpus/{company}", status_code=204)
+def delete_company_corpus(company: Literal["A", "B"]) -> JSONResponse:
+    persist_dir = os.environ.get("CRA_CHROMA_DIR") or str(BACKEND_ROOT / "data" / "chroma_db")
+    try:
+        _clear_company_vectors(company)
+        store.clear_company(company)
+    except VectorCleanupError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail=f"could not persist corpus deletion: {exc}") from exc
+    reset_state(company)
     reset_comparison()
     return JSONResponse(status_code=204, content=None)
 
@@ -163,7 +295,19 @@ def agents_run(target: Literal["A", "B", "both"] = "both") -> dict:
 
     run_a = state_a if target in ("A", "both") else None
     run_b = state_b if target in ("B", "both") else None
+    # A fresh run supersedes any comparison built from the prior agent
+    # outputs. Clear it before starting so failed/partial runs cannot leave
+    # a stale comparison visible.
+    if run_a is not None or run_b is not None:
+        reset_comparison()
     results = run_analysis_for(run_a, run_b)
+    completed_a = get_state("A").analysis
+    completed_b = get_state("B").analysis
+    if completed_a is not None and completed_b is not None:
+        try:
+            run_comparison(completed_a, completed_b)
+        except Exception:  # noqa: BLE001 - expose agent results even if compare fails
+            logger.exception("automatic comparison failed after both agents completed")
     return {
         "ran": [c for c, r in (("A", run_a), ("B", run_b)) if r is not None],
         "skipped": [c for c, r in (("A", run_a), ("B", run_b)) if r is None],
@@ -216,6 +360,17 @@ def comparison_run() -> ComparativeAnalysis:
                 "POST /api/agents/run first"
             ),
         )
+
+    # Refuse comparisons whose source document was replaced after analysis.
+    # This also protects against stale results restored from a previous run.
+    current_a = store.get("A")
+    current_b = store.get("B")
+    if current_a is None or current_b is None:
+        raise HTTPException(status_code=400, detail="both company PDFs must be ingested")
+    if state_a.analysis.document_sha256 != current_a.source.document_sha256:
+        raise HTTPException(status_code=409, detail="Company A analysis is stale; rerun the agents")
+    if state_b.analysis.document_sha256 != current_b.source.document_sha256:
+        raise HTTPException(status_code=409, detail="Company B analysis is stale; rerun the agents")
 
     try:
         result = run_comparison(state_a.analysis, state_b.analysis)

@@ -1,2 +1,9 @@
 chromadb>=1.5
+# Keep the first compatible SDK line: it works with the core httpx/pydantic pins.
+google-genai>=1.0,<1.1
 ollama
+# Current Chroma transitive latest releases require newer Pydantic/typing
+# packages than requirements.txt pins. These caps retain a consistent install.
+kubernetes<37
+pydantic-settings<2.12
+typing-inspection<0.4.3

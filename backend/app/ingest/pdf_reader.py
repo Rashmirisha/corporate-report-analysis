@@ -11,6 +11,7 @@ Goals:
 """
 from __future__ import annotations
 
+import io
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List
@@ -42,6 +43,7 @@ class RawTable:
 @dataclass
 class PdfReadResult:
     page_count: int
+    title: str | None = None
     pages: list[PageData] = field(default_factory=list)
     tables: list[RawTable] = field(default_factory=list)
 
@@ -100,6 +102,8 @@ def read_pdf(pdf_path: str | Path) -> PdfReadResult:
     try:
         with pdfplumber.open(str(pdf_path)) as pdf:
             result.page_count = len(pdf.pages)
+            metadata = pdf.metadata or {}
+            result.title = _clean_text(str(metadata.get("Title") or "")) or None
             for page_idx, page in enumerate(pdf.pages, start=1):
                 # ---- text ----
                 raw_text = page.extract_text() or ""
@@ -140,6 +144,27 @@ def read_pdf(pdf_path: str | Path) -> PdfReadResult:
         raise ValueError(f"Could not open PDF (corrupt or not a PDF?): {exc}") from exc
 
     return result
+
+
+def validate_pdf_bytes_readable(content: bytes) -> None:
+    """Validate that ``content`` can be opened as a readable PDF.
+
+    Opens the bytes with pdfplumber and accesses the page tree WITHOUT
+    extracting text, so corrupt / truncated / non-PDF inputs are rejected
+    cheaply. Raises ``ValueError`` (matching ``read_pdf``'s contract) on
+    any failure. Used by the ingest pipeline to reject bad uploads BEFORE
+    they are persisted to disk.
+    """
+    if not content:
+        raise ValueError("empty file")
+    try:
+        with pdfplumber.open(io.BytesIO(content)) as pdf:
+            # Touching `.pages` forces pdfplumber to parse the document
+            # structure (catalog, page tree) — this is what catches a
+            # "%PDF- but the body is not really a pdf" style input.
+            _ = len(pdf.pages)
+    except Exception as exc:  # pdfplumber raises PDFSyntaxError, etc.
+        raise ValueError(f"Could not open PDF (corrupt or not a PDF?): {exc}") from exc
 
 
 # ---------- helpers ----------
