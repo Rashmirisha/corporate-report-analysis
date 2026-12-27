@@ -1,0 +1,22 @@
+# Uploaded PDFs, ChromaDB indexes, backups and runtime state are local-only.
+# Vercel functions must not bundle user data or local vector database files.
+data/
+
+# Development and test-only files
+app/tests/
+scripts/
+
+# Local environments, caches and secrets
+.venv/
+.venv-*/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+
+# Logs and generated diagnostics
+*.log
+*.err

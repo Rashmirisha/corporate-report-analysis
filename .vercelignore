@@ -1,0 +1,27 @@
+# Never package local data, backups, uploaded annual reports or vector indexes.
+data/
+backend/data/
+**/chroma_db/
+**/chroma_demo/
+**/uploads/
+**/state_cache/
+**/runtime_state/
+**/snapshots/
+**/backup_*/
+
+# Python environments, caches and secrets.
+**/.venv/
+**/.venv-*/
+**/__pycache__/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.env
+**/.env.*
+!**/.env.example
+
+# Development-only tests, scripts and diagnostics.
+backend/app/tests/
+backend/scripts/
+**/*.log
+**/*.err
