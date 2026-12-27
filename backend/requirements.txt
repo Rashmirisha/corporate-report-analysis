@@ -20,6 +20,11 @@ python-dotenv==1.0.1
 # Utilities
 typing-extensions==4.12.2
 
+# Cloud semantic retrieval + Gemini embeddings.
+# Vercel installs only requirements.txt, so include the Chroma/Gemini
+# dependency set here rather than leaving it in an optional local-only file.
+-r requirements-chroma.txt
+
 # Testing
 pytest==8.3.3
 pytest-cov==5.0.0
